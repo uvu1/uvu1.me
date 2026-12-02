@@ -1,8 +1,10 @@
 {
   "name": "uvu1-articles-cms",
   "compatibility_date": "2026-12-01",
+  "main": "./vendor/sveltia-cms-auth/index.js",
+  "vars": { "ALLOWED_DOMAINS": "cms.uvu1.me" },
   "workers_dev": false,
   "preview_urls": false,
   "routes": [{ "pattern": "cms.uvu1.me", "custom_domain": true }],
-  "assets": { "directory": "./dist" }
+  "assets": { "directory": "./dist", "run_worker_first": ["/auth", "/callback", "/oauth/*"] }
 }

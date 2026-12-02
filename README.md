@@ -22,7 +22,7 @@ mise exec -- wrangler deploy --dry-run
 
 ## 記事の編集
 
-`cms/` は `cms.uvu1.me` 専用の Workers Static Assets プロジェクトです。Sveltia CMS を起動し、GitHub のトークンログインで `uvu1/articles` を編集します。個人用 fine-grained token の対象はこのリポジトリだけにし、Contents と Pull requests に Read and write を付与します。トークンはCMSのログイン画面にだけ入力します。下書き保存で記事専用のPRが作られ、公開操作でmainにマージされます。
+`cms/` は `cms.uvu1.me` 専用の Workers Static Assets プロジェクトです。Sveltia CMS を起動し、GitHub ログインで `uvu1/articles` を編集します。認証は同じWorkerの [Sveltia CMS Authenticator](https://github.com/sveltia/sveltia-cms-auth/tree/e62e76ae5ca4dd28e751607b331bb47bb1feddfe) が処理します。GitHub App の Callback URL は `https://cms.uvu1.me/callback`、インストール先は `uvu1/articles`、Contents と Pull requests は Read and write に設定します。Client ID と Client secret は専用Worker `uvu1-articles-cms` のSecrets `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET` に登録します。下書き保存で記事専用のPRが作られ、公開操作でmainにマージされます。
 
 ```sh
 cd cms

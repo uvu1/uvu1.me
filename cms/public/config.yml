@@ -1,5 +1,6 @@
 backend:
   name: github
+  base_url: https://cms.uvu1.me
   repo: uvu1/articles
   branch: main
 app_title: uvu1.me 記事編集
