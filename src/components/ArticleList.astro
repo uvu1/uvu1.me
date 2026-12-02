@@ -1,6 +1,8 @@
 ---
 import { thumbnail } from '../lib/publication';
 import { getCollection } from 'astro:content';
+import ArticleDate from './ArticleDate.astro';
+import TagLink from './TagLink.astro';
 interface Props { preview?: boolean; tag?: string }
 const { preview = false, tag } = Astro.props;
 const articles = (await getCollection('articles', ({ data }) => !data.draft && (tag === undefined || data.tags.includes(tag)))).sort(
@@ -23,10 +25,9 @@ const visibleArticles = preview ? articles.filter(article => previewIds.includes
   </div>
   {articles.length === 0 ? <p>記事がまだ投稿されていません</p> : <div class="article-grid">
     {visibleArticles.map(({ id, data }) => {
-      const date = data.date.toISOString().slice(0, 10);
       const pinIndex = pinnedIds.indexOf(id);
       return (
-        <a data-enter="bottom" class:list={['entry', { 'pin-first': pinIndex === 0, 'pin-second': pinIndex === 1 }]} href={`/articles/${id}/`}>
+        <article data-enter="bottom" class:list={['entry', { 'pin-first': pinIndex === 0, 'pin-second': pinIndex === 1 }]}>
           {!preview && <img class="entry-thumb" src={thumbnail(id)} width="1200" height="630" alt="" loading="lazy" />}
           <div class="entry-meta">
             {pinIndex >= 0 && (
@@ -40,12 +41,14 @@ const visibleArticles = preview ? articles.filter(article => previewIds.includes
                 PINNED
               </span>
             )}
-            <time datetime={date}>{date.replaceAll('-', '.')}</time>
+            <ArticleDate date={data.date} />
           </div>
-          <h3 data-article-title={id}>{data.title}</h3>
-          <small>{data.tags.join(' / ')}</small>
+          <h3 data-article-title={id}><a class="entry-title" href={`/articles/${id}/`}>{data.title}</a></h3>
+          {data.tags.length > 0 && <div class="entry-tags">
+            {data.tags.map(tag => <TagLink tag={tag} />)}
+          </div>}
           <span class="entry-arrow" aria-hidden="true">↗</span>
-        </a>
+        </article>
       );
     })}
     {preview && (
@@ -64,6 +67,11 @@ const visibleArticles = preview ? articles.filter(article => previewIds.includes
 </section>
 
 <style>
+  article.entry { position: relative; }
+  .entry-title { background: none; }
+  .entry-title::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+  .entry-tags { display: flex; flex-wrap: wrap; gap: 8px; grid-column: 1 / -1; overflow-wrap: anywhere; }
+  .entry-tags > :global(a) { position: relative; z-index: 2; }
   .entry:has(.entry-thumb) { grid-template-rows: auto auto 1fr auto; }
   .entry:has(.entry-thumb) .entry-arrow { grid-row: 2; }
   .entry-thumb { grid-row: 1; width: 100%; height: auto; grid-column: 1 / -1; border-radius: 4px; }

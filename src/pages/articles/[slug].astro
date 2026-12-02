@@ -1,6 +1,7 @@
 ---
 import { description, thumbnail } from '../../lib/publication';
 import Page from '../../layouts/Page.astro';
+import ArticleDate from '../../components/ArticleDate.astro';
 import TagLink from '../../components/TagLink.astro';
 import ArticleTools from '../../components/ArticleTools.astro';
 import ArticleActions from '../../components/ArticleActions.astro';
@@ -17,7 +18,6 @@ export async function getStaticPaths() {
 
 const { article, previous, next } = Astro.props;
 const { Content, headings } = await render(article);
-const date = article.data.date.toISOString().slice(0, 10);
 ---
 <Page title={article.data.title + ' | uvu1.me'} description={description(article)} image={thumbnail(article.id)} type="article">
   <ArticleTools headings={headings} slug={article.id} title={article.data.title}>
@@ -25,10 +25,7 @@ const date = article.data.date.toISOString().slice(0, 10);
       <a href="/articles/">← Articles</a>
       <h1 data-article-title={article.id} data-enter="left">{article.data.title}</h1>
       <p class="article-meta">
-        <time class="meta-pill" data-enter="top" datetime={date}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/></svg>
-          {date}
-        </time>
+        <ArticleDate date={article.data.date} />
         {article.data.tags.map(tag => <TagLink tag={tag} />)}
       </p>
       <div class="prose" data-enter="bottom"><Content /></div>
@@ -59,5 +56,4 @@ const date = article.data.date.toISOString().slice(0, 10);
   }
   .article-meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; color: var(--muted); font-size: 16px; }
   .prose > :global(:first-child) { margin-block-start: 0; }
-  .article-meta time { font-size: inherit; }
 </style>

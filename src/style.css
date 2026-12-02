@@ -127,7 +127,7 @@ nav{gap:clamp(14px,3vw,44px)}.brand{font-size:26px;font-weight:700;letter-spacin
   border-radius: 8px;
 }
 .entry, .social-links a, .reader { box-shadow: var(--shadow-rest); }
-.entry:is(:hover, :focus-visible), .social-links a:is(:hover, :focus-visible) {
+.entry:is(:hover, :focus-visible, :has(.entry-title:focus-visible)), .social-links a:is(:hover, :focus-visible) {
   box-shadow: var(--shadow-raised);
 }
 .archive-link { display: flex; align-items: center; justify-content: space-between; }
@@ -141,7 +141,7 @@ nav{gap:clamp(14px,3vw,44px)}.brand{font-size:26px;font-weight:700;letter-spacin
 }
 .pin-first { order: -2; }
 .pin-second { order: -1; }
-.entry:is(:hover, :focus-visible) {
+.entry:is(:hover, :focus-visible, :has(.entry-title:focus-visible)) {
   background-size: 100% 100%;
   border-color: var(--accent);
   text-decoration: none;
@@ -171,7 +171,7 @@ nav{gap:clamp(14px,3vw,44px)}.brand{font-size:26px;font-weight:700;letter-spacin
   letter-spacing: .06em;
 }
 .pin svg { width: 16px; height: 16px; fill: currentColor; stroke: currentColor; }
-.entry time, .entry small { color: var(--muted); }
+.entry small { color: var(--muted); }
 .entry-arrow { grid-area: 1 / 2; font-size: 18px; line-height: 1; }
 @media (max-width: 640px) {
   .hero { --hero-height: max(180px, calc(100svh - var(--header-height) - 280px)); --edge-offset: -6px; }
