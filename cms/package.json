@@ -1,0 +1,17 @@
+{
+  "name": "uvu1-articles-cms",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-markdown": "6.5.3",
+    "@codemirror/view": "6.44.2",
+    "@replit/codemirror-vim": "6.4.0",
+    "@sveltia/cms": "5.1.0",
+    "vite": "8.4.0"
+  }
+}

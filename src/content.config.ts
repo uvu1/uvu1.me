@@ -11,7 +11,8 @@ export const collections = {
     }),
   }),
   articles: defineCollection({
-    loader: glob({ pattern: '*/index.md', base: './src/content/articles', generateId: ({ entry }) => entry.split('/')[0] }),
-    schema: z.object({ title: z.string(), date: z.coerce.date(), description: z.string().default(''), tags: z.array(z.string()).default([]), pin: z.boolean().default(false), draft: z.boolean().default(false) }),
+    loader: glob({ pattern: ['*/index.md', 'articles/*.md'], base: './src/content/articles', generateId: ({ entry, data }) =>
+      typeof data.siteSlug === 'string' ? data.siteSlug : entry.startsWith('articles/') ? entry.slice(9, -3) : entry.split('/')[0] }),
+    schema: z.object({ title: z.string(), date: z.coerce.date(), description: z.string().default(''), topics: z.array(z.string()).optional(), tags: z.array(z.string()).default([]), pin: z.boolean().default(false), draft: z.boolean().default(false) }).transform(({ topics, tags, ...article }) => ({ ...article, tags: topics ?? tags })),
   }),
 };

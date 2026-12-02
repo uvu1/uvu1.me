@@ -11,7 +11,7 @@ mise exec -- bun install --frozen-lockfile
 mise exec -- bun run dev
 ```
 
-公開記事は `uvu1/articles` の `<slug>/index.md` が原稿です。サイトのCIは固定したgitlinkでビルドします。公開ワークフローはmainの変更、手動実行、articles-updated通知を受けて記事mainを同期します。
+公開記事は `uvu1/articles` の `articles/<slug>.md` が原稿です。サイトのCIは固定したgitlinkでビルドします。公開ワークフローはmainの変更、手動実行、articles-updated通知を受けて記事mainを同期します。
 
 ```sh
 mise exec -- bun run ci
@@ -19,6 +19,21 @@ mise exec -- wrangler deploy --dry-run
 ```
 
 開発時にAPIも使う場合はビルド後、ローカルD1にマイグレーションを適用してWranglerを起動します。Astro devは /api を 127.0.0.1:8787 へ転送します。
+
+## 記事の編集
+
+`cms/` は `cms.uvu1.me` 専用の Workers Static Assets プロジェクトです。Sveltia CMS を起動し、GitHub のトークンログインで `uvu1/articles` を編集します。個人用 fine-grained token の対象はこのリポジトリだけにし、Contents と Pull requests に Read and write を付与します。トークンはCMSのログイン画面にだけ入力します。下書き保存で記事専用のPRが作られ、公開操作でmainにマージされます。
+
+```sh
+cd cms
+mise exec -- bun install --frozen-lockfile
+mise exec -- bun run dev
+# 配布物を検証する
+mise exec -- bun run build
+mise exec -- wrangler deploy --dry-run
+```
+
+初回の切り替えではObsidian側の同期workflow撤去を先に反映します。次に両形式を読めるサイトを先行配備し、記事リポジトリの変更とgitlink更新、CMSの配備を行います。Zenn・Qiitaの操作は記事リポジトリのREADMEを参照してください。
 
 ## 記事サムネイルと作品画像
 
