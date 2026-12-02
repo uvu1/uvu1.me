@@ -1,0 +1,6 @@
+---
+import { routes, siteName } from '../lib/site.js';
+
+const suffix = siteName.lastIndexOf('.');
+---
+<a class="brand" href={routes.home}>{siteName.slice(0, suffix)}<span>{siteName.slice(suffix)}</span></a>

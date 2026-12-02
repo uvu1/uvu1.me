@@ -1,15 +1,13 @@
 ---
-import { thumbnail } from '../lib/publication';
-import { getCollection } from 'astro:content';
+import { articlePath, routes, thumbnail, thumbnailSize } from '../lib/site.js';
+import { publishedArticles } from '../lib/articles';
+import SectionHeading from './SectionHeading.astro';
 import ArticleDate from './ArticleDate.astro';
 import TagLink from './TagLink.astro';
 interface Props { preview?: boolean; tag?: string }
 const { preview = false, tag } = Astro.props;
-const articles = (await getCollection('articles', ({ data }) => !data.draft && (tag === undefined || data.tags.includes(tag)))).sort(
-  (a, b) => b.data.date.getTime() - a.data.date.getTime()
-);
+const articles = await publishedArticles({ tag });
 const pinnedIds = articles.filter(({ data }) => data.pin).slice(0, 2).map(({ id }) => id);
-const Heading = preview ? 'h2' : 'h1';
 const limit = Math.min(7, articles.length);
 const previewCount = limit > 0 && limit % 2 === 0 ? limit - 1 : limit;
 const previewIds = [
@@ -19,17 +17,16 @@ const previewIds = [
 const visibleArticles = preview ? articles.filter(article => previewIds.includes(article.id)) : articles;
 ---
 <section id="articles">
-  <div class="section-title" data-enter="left">
-    <Heading class={preview ? 'marked-heading' : undefined}>{tag !== undefined ? `#${tag} の記事一覧` : 'Articles'}</Heading>
+  <SectionHeading title={tag !== undefined ? `#${tag} の記事一覧` : 'Articles'} {preview}>
     <span class="mono">{String(articles.length).padStart(2,'0')} ENTRIES</span>
-  </div>
-  {articles.length === 0 ? <p>記事がまだ投稿されていません</p> : <div class="article-grid">
+  </SectionHeading>
+  {articles.length === 0 ? <p>記事がまだ投稿されていません</p> : <div class="split-grid article-grid">
     {visibleArticles.map(({ id, data }) => {
       const pinIndex = pinnedIds.indexOf(id);
       return (
-        <article data-enter="bottom" class:list={['entry', { 'pin-first': pinIndex === 0, 'pin-second': pinIndex === 1 }]}>
-          {!preview && <img class="entry-thumb" src={thumbnail(id)} width="1200" height="630" alt="" loading="lazy" />}
-          <div class="entry-meta">
+        <article data-article-id={id} data-enter="bottom" class:list={['entry', { 'pin-first': pinIndex === 0, 'pin-second': pinIndex === 1 }]}>
+          {!preview && <img class="entry-thumb" src={thumbnail(id)} {...thumbnailSize} alt="" loading="lazy" />}
+          <div class="meta-row entry-meta">
             {pinIndex >= 0 && (
               <span class="pin" lang="en">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -43,8 +40,8 @@ const visibleArticles = preview ? articles.filter(article => previewIds.includes
             )}
             <ArticleDate date={data.date} />
           </div>
-          <h3 data-article-title={id}><a class="entry-title" href={`/articles/${id}/`}>{data.title}</a></h3>
-          {data.tags.length > 0 && <div class="entry-tags">
+          <h3 data-article-part="title"><a class="entry-title" href={articlePath(id)}>{data.title}</a></h3>
+          {data.tags.length > 0 && <div class="meta-row entry-tags">
             {data.tags.map(tag => <TagLink tag={tag} />)}
           </div>}
           <span class="entry-arrow" aria-hidden="true">↗</span>
@@ -52,7 +49,7 @@ const visibleArticles = preview ? articles.filter(article => previewIds.includes
       );
     })}
     {preview && (
-      <a class="entry archive-link" data-enter="bottom" href="/articles/">
+      <a class="entry archive-link" data-enter="bottom" href={routes.articles}>
         <span class="archive-copy">
           <span class="mono">全{articles.length}件</span>
           <strong>記事一覧へ</strong>
@@ -70,7 +67,7 @@ const visibleArticles = preview ? articles.filter(article => previewIds.includes
   article.entry { position: relative; }
   .entry-title { background: none; }
   .entry-title::after { content: ''; position: absolute; inset: 0; z-index: 1; }
-  .entry-tags { display: flex; flex-wrap: wrap; gap: 8px; grid-column: 1 / -1; overflow-wrap: anywhere; }
+  .entry-tags { grid-column: 1 / -1; overflow-wrap: anywhere; }
   .entry-tags > :global(a) { position: relative; z-index: 2; }
   .entry:has(.entry-thumb) { grid-template-rows: auto auto 1fr auto; }
   .entry:has(.entry-thumb) .entry-arrow { grid-row: 2; }

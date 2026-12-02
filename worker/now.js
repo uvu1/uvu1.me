@@ -1,15 +1,15 @@
 import { discord } from './discord.js';
-
-const disconnected = { text: '未連携' };
+import { requireMethod } from './http.js';
+import { activityDisconnected, activitySources, activityUnavailable } from '../src/lib/activity.js';
 
 async function spotify(env) {
   const id = env.SPOTIFY_CLIENT_ID;
-  if (!id) return disconnected;
+  if (!id) return activityDisconnected;
   const [secret, refresh] = await Promise.all([
     env.SPOTIFY_CLIENT_SECRET?.get(),
     env.SPOTIFY_REFRESH_TOKEN?.get(),
   ]);
-  if (!secret || !refresh) return disconnected;
+  if (!secret || !refresh) return activityDisconnected;
   const token = await fetch('https://accounts.spotify.com/api/token', {
     method: 'POST',
     headers: { Authorization: 'Basic ' + btoa(id + ':' + secret) },
@@ -23,12 +23,23 @@ async function spotify(env) {
   if (!response.ok) throw new Error('Spotify unavailable');
   const player = response.status === 204 ? null : await response.json();
   if (!player?.is_playing || player.item?.type !== 'track') return { text: '現在再生中の曲はありません。' };
-  return { text: player.item.name + ' — ' + player.item.artists.map(a => a.name).join(', '), trackId: player.item.id };
+  const track = player.item;
+  const artist = track.artists.map(item => item.name).join(', ');
+  return {
+    text: `${track.name} — ${artist}`,
+    trackId: track.id,
+    title: track.name,
+    artist,
+    album: track.album?.name,
+    artworkUrl: track.album?.images?.[0]?.url,
+    progressMs: player.progress_ms,
+    durationMs: track.duration_ms,
+  };
 }
 
 async function wakatime(env) {
   const apiKey = await env.WAKATIME_API_KEY?.get();
-  if (!apiKey) return disconnected;
+  if (!apiKey) return activityDisconnected;
   const response = await fetch('https://wakatime.com/api/v1/users/current/status_bar/today', {
     headers: { Authorization: 'Basic ' + btoa(apiKey) },
   });
@@ -40,15 +51,13 @@ async function wakatime(env) {
 }
 
 const sources = { spotify, wakatime, discord };
-const unavailable = { text: '現在取得できません。' };
+const unavailable = { text: activityUnavailable };
 
 export async function refreshNow({ scheduledTime }, env) {
-  return refreshSources(scheduledTime, env, new Date(scheduledTime).getUTCMinutes() % 15 === 0);
-}
-
-export async function refreshSources(scheduledTime, env, allSources) {
-  await Promise.all(Object.entries(sources).map(async ([name, load]) => {
-    if (name !== 'spotify' && !allSources) return;
+  const minute = Math.floor(scheduledTime / 60000);
+  await Promise.all(Object.entries(activitySources).map(async ([name, { refreshMinutes }]) => {
+    if (minute % refreshMinutes !== 0) return;
+    const load = sources[name];
     let item;
     try {
       item = { ...await load(env), checkedAt: new Date().toISOString() };
@@ -64,11 +73,13 @@ export async function refreshSources(scheduledTime, env, allSources) {
 }
 
 export async function now(request, env) {
-  if (request.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } });
-  const result = Object.fromEntries(Object.keys(sources).map(key => [key, unavailable]));
+  const methodError = requireMethod(request);
+  if (methodError) return methodError;
+  const result = Object.fromEntries(Object.keys(activitySources).map(key => [key, unavailable]));
   const { results } = await env.DB.prepare('SELECT source, scheduled, value FROM now_snapshots').all();
   for (const { source, scheduled, value } of results) {
-    if (Date.now() - scheduled <= (source === 'spotify' ? 3 : 30) * 60000) result[source] = JSON.parse(value);
+    if (!Object.hasOwn(activitySources, source)) continue;
+    if (Date.now() - scheduled <= activitySources[source].maxAgeMinutes * 60000) result[source] = JSON.parse(value);
   }
   return Response.json(result, { headers: { 'Cache-Control': 'public, max-age=30' } });
 }

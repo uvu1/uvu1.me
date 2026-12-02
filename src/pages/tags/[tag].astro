@@ -1,16 +1,15 @@
 ---
-import { getCollection } from 'astro:content';
+import { publishedTagCounts } from '../../lib/articles';
 import ArticleList from '../../components/ArticleList.astro';
 import Page from '../../layouts/Page.astro';
 
 export async function getStaticPaths() {
-  const articles = await getCollection('articles', ({ data }) => !data.draft);
-  const tags = new Set(articles.flatMap(({ data }) => data.tags));
-  return Array.from(tags, tag => ({ params: { tag } }));
+  const counts = await publishedTagCounts();
+  return Array.from(counts.keys(), tag => ({ params: { tag } }));
 }
 
 const { tag } = Astro.params;
 ---
-<Page title={`#${tag} の記事一覧 | uvu1.me`}>
-  <div id="top"><ArticleList tag={tag} /></div>
+<Page title={`#${tag} の記事一覧`}>
+  <ArticleList tag={tag} />
 </Page>

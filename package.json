@@ -3,10 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "astro dev",
+    "dev": "bun scripts/dev.js",
     "build": "astro build",
     "ci": "bun test && bun run build && bun scripts/verify-build.js",
-    "preview:build": "SITE_PREVIEW=1 bun run ci"
+    "preview:build": "SITE_PREVIEW=1 bun run ci",
+    "worker:preview": "bun scripts/preview-worker.js"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "0.4.10",

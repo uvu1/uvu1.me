@@ -8,8 +8,8 @@ const { headings, slug, title } = Astro.props;
 const levels = [...new Set(headings.map(h => h.depth))].sort((a, b) => a - b).slice(0, 2);
 const items = headings.filter(h => levels.includes(h.depth));
 ---
-<div class="article-layout" data-slug={slug}>
-  <ArticleActions {title} rail />
+<div class="article-layout">
+  <ArticleActions {title} {slug} rail />
   <slot />
   {items.length > 0 && <nav class="toc" id="article-toc" data-enter="right" aria-label="この記事の目次">
     <strong>目次</strong>
@@ -19,53 +19,88 @@ const items = headings.filter(h => levels.includes(h.depth));
 
 <script>
   import { onPageElement } from '../scripts/onPageElement';
+  import { likesPath } from '../lib/api.js';
+  import { articleShareUrl } from '../lib/site.js';
+  import { disconnectOnAbort, pageTimeout, reducedMotionPreference } from '../scripts/pageEffects';
   onPageElement<HTMLElement>('.article-layout', (layout, signal) => {
-    const url = location.origin + location.pathname;
+    const slug = layout.querySelector<HTMLElement>('.reader[data-article-id]')!.dataset.articleId!;
+    const url = articleShareUrl(slug, location.origin);
     for (const link of layout.querySelectorAll<HTMLAnchorElement>('.actions a[target="_blank"]')) {
       const share = new URL(link.href);
       share.searchParams.set('url', url);
       link.href = share.href;
     }
-    const claps = layout.querySelectorAll<HTMLButtonElement>('.actions .clap');
-    const endpoint = '/api/likes/' + encodeURIComponent(layout.dataset.slug!);
+    const claps = Array.from(layout.querySelectorAll<HTMLButtonElement>('.actions .clap'), button => ({
+      button,
+      count: document.getElementById(button.getAttribute('aria-describedby')!)!,
+      feedback: actionFeedback(button),
+    }));
+    function actionFeedback(button: HTMLButtonElement) {
+      const output = button.closest('[data-action-feedback]')!.querySelector('output')!;
+      const message = output.querySelector('span')!;
+      const schedule = pageTimeout(signal);
+      function dismiss() {
+        delete output.dataset.result;
+        schedule(() => { message.textContent = ''; }, 190);
+      }
+      return (text?: string, result: 'success' | 'error' = 'success') => {
+        if (signal.aborted) return;
+        if (!text) return dismiss();
+        output.dataset.result = result;
+        message.textContent = text;
+        schedule(dismiss, 1500);
+      };
+    }
+    function updateClap(button: HTMLButtonElement, count: HTMLElement, value: string, label: string) {
+      count.textContent = value;
+      button.title = label;
+      button.setAttribute('aria-label', label);
+    }
+    const endpoint = likesPath(slug);
+    const reducedMotion = reducedMotionPreference();
     let liked = false;
-    async function syncVotes(write = false) {
-      claps.forEach(button => { button.disabled = true; });
+    async function syncVotes(trigger?: (typeof claps)[number]) {
+      claps.forEach(({ button }) => { button.disabled = true; });
       try {
-        const response = await fetch(endpoint, write ? {
+        const response = await fetch(endpoint, trigger ? {
           method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ liked: !liked }),
         } : { signal });
         if (!response.ok) throw new Error('Likes unavailable');
         const data = await response.json();
         liked = data.liked;
-        for (const button of claps) {
-          layout.querySelector('#' + button.getAttribute('aria-describedby'))!.textContent = String(data.count);
+        for (const { button, count } of claps) {
+          updateClap(button, count, String(data.count), liked ? 'いいねを取り消す' : 'いいねする');
           button.setAttribute('aria-pressed', String(liked));
-          button.querySelector('.heart')!.textContent = liked ? '♥' : '♡';
-          button.title = liked ? 'いいねを取り消す' : 'いいねする';
-          button.setAttribute('aria-label', button.title);
           button.disabled = false;
         }
+        if (trigger) {
+          if (liked) trigger.feedback('ありがとうございます！');
+          else claps.forEach(({ feedback }) => feedback());
+          if (!reducedMotion.matches) {
+            trigger.button.querySelector('.heart')!.animate(
+              [{ scale: '.92' }, { scale: '1.18', offset: .48 }, { scale: '1' }],
+              { duration: 310, easing: 'cubic-bezier(.2, .75, .28, 1)' },
+            );
+          }
+        }
       } catch {
-        if (!signal.aborted) for (const button of claps) {
-          layout.querySelector('#' + button.getAttribute('aria-describedby'))!.textContent = '—';
-          button.title = 'いいねを取得できません';
-          button.setAttribute('aria-label', button.title);
+        if (!signal.aborted) for (const { button, count } of claps) {
+          updateClap(button, count, '—', 'いいねを取得できません');
         }
       }
     }
     void syncVotes();
-    claps.forEach(button => button.addEventListener('click', () => void syncVotes(true), { signal }));
-    for (const group of layout.querySelectorAll('.actions')) {
-      const feedback = group.querySelector('output')!;
-      let timer = 0;
-      group.querySelector('.copy')!.addEventListener('click', async () => {
-        try { await navigator.clipboard.writeText(url); feedback.textContent = 'コピーしました'; }
-        catch { feedback.textContent = 'コピーできませんでした'; }
-        clearTimeout(timer);
-        timer = window.setTimeout(() => { feedback.textContent = ''; }, 2200);
+    claps.forEach(clap => clap.button.addEventListener('click', () => void syncVotes(clap), { signal }));
+    for (const button of layout.querySelectorAll<HTMLButtonElement>('.actions .copy')) {
+      const feedback = actionFeedback(button);
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(url);
+          feedback('コピーしました');
+        } catch {
+          feedback('コピーできませんでした', 'error');
+        }
       }, { signal });
-      signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
     }
 
     const rail = layout.querySelector<HTMLElement>('.rail')!;
@@ -78,7 +113,7 @@ const items = headings.filter(h => levels.includes(h.depth));
       }
     });
     for (const element of layout.querySelectorAll('.reader, .reader > h1, .article-meta, .rail')) alignRail.observe(element);
-    signal.addEventListener('abort', () => alignRail.disconnect(), { once: true });
+    disconnectOnAbort(alignRail, signal);
 
     const toc = layout.querySelector<HTMLElement>('.toc');
     if (!toc) return;
@@ -103,7 +138,7 @@ const items = headings.filter(h => levels.includes(h.depth));
     window.addEventListener('scroll', updateCurrent, { passive: true, signal });
     const observer = new ResizeObserver(updateCurrent);
     observer.observe(layout);
-    signal.addEventListener('abort', () => observer.disconnect(), { once: true });
+    disconnectOnAbort(observer, signal);
   });
 </script>
 

@@ -1,8 +1,9 @@
 ---
+import { tagPath } from '../lib/site.js';
 interface Props { tag: string; count?: number }
 const { tag, count } = Astro.props;
 ---
-<a class="meta-pill tag-link" data-enter="right" rel="tag" href={`/tags/${encodeURIComponent(tag)}/`}>
+<a class="meta-pill tag-link" data-enter="right" data-article-part={`tag:${tag}`} rel="tag" href={tagPath(tag)}>
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v7l10 10 8-8L11 3H4z"/><circle cx="7.5" cy="7.5" r="1"/></svg>
   <span>{tag}</span>
   {count !== undefined && <small>{count}件</small>}

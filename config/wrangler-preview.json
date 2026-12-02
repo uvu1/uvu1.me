@@ -1,0 +1,12 @@
+{
+  "name": "uvu1-me-renewal-preview",
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "uvu1-me-renewal-preview",
+      "database_id": "b9725c1a-ac7a-4557-b5da-f46575a8559c"
+    }
+  ],
+  "rateLimitNamespaceId": "1002"
+}

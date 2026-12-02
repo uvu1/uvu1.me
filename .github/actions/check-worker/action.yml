@@ -1,0 +1,9 @@
+name: Check Worker
+description: Verify the site build and run the Worker deployment dry run.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: mise exec -- bun run ci
+    - shell: bash
+      run: mise exec -- wrangler deploy --dry-run --outdir "${RUNNER_TEMP}/worker"

@@ -1,10 +1,11 @@
 ---
 import Page from '../layouts/Page.astro';
+import SectionHeading from '../components/SectionHeading.astro';
 import ArticleSearch from '../components/ArticleSearch.astro';
 ---
-<Page title="記事検索 | uvu1.me">
-  <section id="top" class="directory">
-    <div class="section-title" data-enter="left"><h1>記事検索</h1></div>
+<Page title="記事検索">
+  <section class="directory">
+    <SectionHeading title="記事検索" plain />
     <div data-enter="bottom"><ArticleSearch /></div>
   </section>
 </Page>

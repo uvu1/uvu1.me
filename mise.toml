@@ -1,3 +1,4 @@
 [tools]
-bun = "1.4.5"
+# Use the standalone articles repository's pin after initializing the submodule.
+bun = "{% set article_tools = read_toml(path=config_root ~ '/src/content/articles/mise.toml') %}{{ article_tools.tools.bun }}"
 "npm:wrangler" = "4.169.1"

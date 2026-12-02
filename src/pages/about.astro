@@ -1,8 +1,11 @@
 ---
 import { Image } from 'astro:assets';
 import Page from '../layouts/Page.astro';
+import { siteName } from '../lib/site.js';
+import { activityLoading, activitySources } from '../lib/activity.js';
 import ProfileName from '../components/ProfileName.astro';
 import LogoBackdrop from '../components/LogoBackdrop.astro';
+import DevActivityRefresh from '../components/DevActivityRefresh.astro';
 import icon from '../../icon.jpg';
 const profile = [
   ['どんなひと？', '一般通過パソコンオタクです。'],
@@ -11,13 +14,13 @@ const profile = [
   ['ゲーム', 'VALORANT'],
 ];
 ---
-<Page title="About | uvu1.me">
-  <article id="top" class="about">
+<Page title="About">
+  <article class="about">
     <div class="masthead">
       <LogoBackdrop />
       <div class="identity">
         <div data-enter="left">
-          <p class="site-name">uvu1.me / About</p>
+          <p class="site-name">{siteName} / About</p>
           <h1><ProfileName /></h1>
           <p>記号です。</p>
         </div>
@@ -26,10 +29,13 @@ const profile = [
     </div>
     <div class="body">
       <section id="now">
-        <h2>Now</h2>
+        <div class="now-heading">
+          <h2>Now</h2>
+          <DevActivityRefresh />
+        </div>
         <dl class="now-grid">
-          {['Discord', 'Spotify', 'WakaTime'].map(name => (
-            <div><dt>{name}</dt><dd data-activity={name.toLowerCase()}>読み込み中…</dd></div>
+          {Object.entries(activitySources).map(([name, { label }]) => (
+            <div><dt>{label}</dt><dd data-activity={name}>{activityLoading}</dd></div>
           ))}
         </dl>
       </section>
@@ -55,40 +61,32 @@ const profile = [
   </article>
 </Page>
 <script>
+  import { activityUnavailable, spotifyTrackUrl } from '../lib/activity.js';
+  import { activityPolling } from '../scripts/activityPolling';
   import { onPageElement } from '../scripts/onPageElement';
   onPageElement('#now', (section, signal) => {
-    async function update() {
-      try {
-        const response = await fetch('/api/now', { signal });
-        if (!response.ok) throw new Error('Activity unavailable');
-        const data = await response.json();
-        for (const field of section.querySelectorAll<HTMLElement>('[data-activity]')) {
-          const item = data[field.dataset.activity!];
-          field.textContent = item?.text ?? '現在取得できません。';
-          if (item?.trackId) {
-            const link = document.createElement('a');
-            link.href = 'https://open.spotify.com/track/' + encodeURIComponent(item.trackId);
-            link.target = '_blank';
-            link.rel = 'noopener noreferrer';
-            link.textContent = item.text;
-            field.replaceChildren(link);
-          }
-          if (field.dataset.activity === 'discord' && item?.checkedAt) {
-            const date = new Date(item.checkedAt);
-            const time = document.createElement('time');
-            time.dateTime = item.checkedAt;
-            time.textContent = date.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ' 時点';
-            field.append(time);
-          }
+    const update = activityPolling(section, signal, 60000, data => {
+      for (const field of section.querySelectorAll<HTMLElement>('[data-activity]')) {
+        const item = data?.[field.dataset.activity!];
+        field.textContent = item?.text ?? activityUnavailable;
+        if (item?.trackId) {
+          const link = document.createElement('a');
+          link.href = spotifyTrackUrl(item.trackId);
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = item.text;
+          field.replaceChildren(link);
         }
-      } catch {
-        if (!signal.aborted) section.querySelectorAll('dd').forEach(field => { field.textContent = '現在取得できません。'; });
+        if (field.dataset.activity === 'discord' && item?.checkedAt) {
+          const date = new Date(item.checkedAt);
+          const time = document.createElement('time');
+          time.dateTime = item.checkedAt;
+          time.textContent = date.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ' 時点';
+          field.append(time);
+        }
       }
-      if (!signal.aborted) timer = window.setTimeout(update, 60000);
-    }
-    let timer = 0;
-    signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
-    update();
+    });
+    void update();
   });
 </script>
 <style>
@@ -108,6 +106,8 @@ const profile = [
   .activities span { color: var(--muted); }
   .skills li { border: 1px solid var(--rule); border-radius: 999px; padding: 4px 12px; }
   #now { border-top: 0; }
+  .now-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .now-heading h2 { margin: 0; }
   .now-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .now-grid div { border-left: 2px solid var(--accent-soft); padding-left: 12px; }
   .now-grid dt, .profile-fields dt { color: var(--muted); font-size: .9em; }

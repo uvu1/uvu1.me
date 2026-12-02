@@ -1,6 +1,7 @@
 ---
 import packet from '../../assets/ctf/rain-packet.txt?raw';
 import Page from '../../layouts/Page.astro';
+import { routes } from '../../lib/site.js';
 
 const message = 'petr1ch0r';
 const log = Array.from(message, (letter, row) => {
@@ -11,9 +12,9 @@ const log = Array.from(message, (letter, row) => {
   }).join(' ');
 }).join('\n');
 ---
-<Page title="雨量計のログ | uvu1.me">
-  <article id="top" class="puzzle">
-    <a href="/about/">← About</a>
+<Page title="雨量計のログ">
+  <article class="puzzle">
+    <a href={routes.about}>← About</a>
     <h1>雨量計のログ</h1>
     <p>屋上の雨量計から、8回分の観測値が1行ずつ届いた。整備メモには「偶数なら消灯、奇数なら点灯」とある。ランプに隠された言葉を読み取ろう。</p>
     <pre aria-label="雨量計の観測値"><code>{log}</code></pre>
@@ -40,27 +41,28 @@ const log = Array.from(message, (letter, row) => {
 </Page>
 <script>
   import { onPageElement } from '../../scripts/onPageElement';
+  import { latestOperation } from '../../scripts/pageEffects';
+  import { hexDigest, sha256 } from '../../lib/digest.js';
   onPageElement<HTMLFormElement>('#rain-flag', (form, signal) => {
     const input = form.querySelector('input')!;
     const result = form.querySelector('output')!;
     const receiver = document.querySelector<HTMLElement>('#receiver')!;
     let nextDigest: string | undefined;
-    let revision = 0;
-    input.addEventListener('input', () => { revision++; result.textContent = ''; }, { signal });
+    const attempts = latestOperation(signal);
+    input.addEventListener('input', () => { attempts.invalidate(); result.textContent = ''; }, { signal });
     form.addEventListener('submit', async event => {
       event.preventDefault();
-      const attempt = ++revision;
-      const current = () => !signal.aborted && revision === attempt;
+      const current = attempts.start();
       const flag = input.value.trim();
       if (!crypto.subtle) {
         result.textContent = '判定にはHTTPSまたはlocalhostで開いてください。';
         return;
       }
       try {
-        const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(flag));
+        const bytes = await sha256(flag);
         if (!current()) return;
         if (nextDigest) {
-          const hash = Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
+          const hash = hexDigest(bytes);
           result.textContent = hash === nextDigest ? '正解！ 欠けた通信文を復元しました。' : '不正解。整備票と照合してみよう。';
           return;
         }

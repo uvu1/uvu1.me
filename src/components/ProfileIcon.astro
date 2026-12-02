@@ -1,61 +1,164 @@
 ---
 import { Image } from 'astro:assets';
+import DevActivityRefresh from './DevActivityRefresh.astro';
 import icon from '../../icon.jpg';
+
+const barCount = 40;
 ---
 <div class="profile-icon" data-enter="right">
+  <div class="spectrum" aria-hidden="true">
+    {Array.from({ length: barCount }, (_, i) => (
+      <span style={`--angle: ${i * 360 / barCount}deg; --beat: ${560 + (i * 47) % 520}ms; --offset: -${(i * 83) % 670}ms`}><i></i></span>
+    ))}
+  </div>
   <div class="disc">
     <button class="front" type="button" aria-label="プロフィール画像を裏返してSpotifyの再生状況を見る">
       <Image src={icon} width={384} format="webp" alt="" draggable="false" loading="eager" />
       <span class="hint" aria-hidden="true">↔</span>
     </button>
-    <div class="back" inert><div class="now-playing" role="status"></div></div>
+    <div class="back" inert>
+      <button class="back-control" type="button" aria-label="Spotifyの再生情報を表示" aria-controls="profile-player" aria-expanded="false">
+        <img hidden width="300" height="300" alt="" draggable="false" />
+        <span class="now-playing" role="status"></span>
+      </button>
+    </div>
   </div>
   <button class="return" type="button" hidden aria-label="プロフィール画像に戻る">↶ 戻る</button>
+  <DevActivityRefresh />
+  <section class="player" id="profile-player" aria-label="Spotifyの再生情報">
+    <div class="player-card">
+      <div class="player-status"><span aria-hidden="true"></span>Spotify · 再生中</div>
+      <strong class="track"></strong>
+      <span class="artist"></span>
+      <div class="playback" hidden>
+        <progress aria-label="再生位置" value="0"></progress>
+        <div><span class="elapsed"></span><span class="duration"></span></div>
+      </div>
+      <a hidden target="_blank" rel="noopener noreferrer">Spotifyで開く ↗</a>
+    </div>
+  </section>
 </div>
 <script>
+  import { activityLoading, activityUnavailable, spotifyTrackUrl } from '../lib/activity.js';
+  import { activityPolling } from '../scripts/activityPolling';
   import { onPageElement } from '../scripts/onPageElement';
+  import { disconnectOnAbort, reducedMotionPreference } from '../scripts/pageEffects';
+
+  interface Track {
+    text?: string;
+    trackId?: string;
+    title?: string;
+    artist?: string;
+    album?: string;
+    artworkUrl?: string;
+    progressMs?: number | null;
+    durationMs?: number;
+    checkedAt?: string;
+  }
+
+  const formatTime = (milliseconds: number) => {
+    const seconds = Math.floor(milliseconds / 1000);
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  };
 
   onPageElement<HTMLElement>('.profile-icon', (icon, signal) => {
     const disc = icon.querySelector<HTMLElement>('.disc')!;
     const front = icon.querySelector<HTMLButtonElement>('.front')!;
     const back = icon.querySelector<HTMLElement>('.back')!;
+    const backControl = back.querySelector<HTMLButtonElement>('button')!;
+    const cover = back.querySelector('img')!;
     const reset = icon.querySelector<HTMLButtonElement>('.return')!;
-    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const status = back.querySelector<HTMLElement>('.now-playing')!;
+    const player = icon.querySelector<HTMLElement>('.player')!;
+    const title = player.querySelector<HTMLElement>('.track')!;
+    const artist = player.querySelector<HTMLElement>('.artist')!;
+    const spotifyLink = player.querySelector<HTMLAnchorElement>('a')!;
+    const playback = player.querySelector<HTMLElement>('.playback')!;
+    const progress = playback.querySelector('progress')!;
+    const elapsed = playback.querySelector<HTMLElement>('.elapsed')!;
+    const duration = playback.querySelector<HTMLElement>('.duration')!;
+    const reducedMotion = reducedMotionPreference();
     let drag: { id: number; startX: number } | undefined;
     let ignoreClick = false;
-    const nowPlaying = back.querySelector<HTMLElement>('.now-playing')!;
-    let loading = false;
-    async function showNowPlaying() {
-      if (loading) return;
-      loading = true;
-      nowPlaying.textContent = '読み込み中…';
-      try {
-        const response = await fetch('/api/now', { signal });
-        if (!response.ok) throw new Error('Activity unavailable');
-        const { spotify } = await response.json();
-        if (signal.aborted) return;
-        nowPlaying.textContent = spotify?.text ?? '現在取得できません。';
-        if (spotify?.artworkUrl) {
-          const cover = new Image();
-          cover.alt = spotify.text;
-          cover.src = spotify.artworkUrl;
-          await cover.decode();
-          if (!signal.aborted) nowPlaying.replaceChildren(cover);
-        }
-      } catch {
-        if (!signal.aborted && nowPlaying.textContent === '読み込み中…') nowPlaying.textContent = '現在取得できません。';
-      } finally {
-        loading = false;
+    let track: Track | undefined;
+
+    function placePlayer() {
+      const entranceOffset = Number.parseFloat(getComputedStyle(icon).translate) || 0;
+      const right = icon.getBoundingClientRect().right - entranceOffset;
+      const available = document.documentElement.clientWidth - right - 12;
+      const below = available < 152;
+      icon.toggleAttribute('data-player-below', below);
+      icon.style.setProperty('--player-space', `${Math.floor(Math.max(0, below ? right - 12 : available))}px`);
+    }
+    const observer = new ResizeObserver(placePlayer);
+    observer.observe(icon);
+    disconnectOnAbort(observer, signal);
+    window.addEventListener('resize', placePlayer, { signal });
+
+    function setPlayerOpen(open: boolean) {
+      icon.toggleAttribute('data-player-open', open);
+      backControl.setAttribute('aria-expanded', String(open));
+    }
+
+    function updateProgress() {
+      if (back.inert || playback.hidden || !track?.durationMs || track.progressMs == null) return;
+      const sampled = Date.parse(track.checkedAt ?? '');
+      const sinceSample = Number.isFinite(sampled) ? Math.max(0, Date.now() - sampled) : 0;
+      const position = Math.min(track.durationMs, track.progressMs + sinceSample);
+      progress.value = position;
+      elapsed.textContent = formatTime(position);
+    }
+    const clock = window.setInterval(updateProgress, 1000);
+    signal.addEventListener('abort', () => clearInterval(clock), { once: true });
+
+    function renderTrack(spotify?: Track) {
+      track = spotify;
+      const playing = !!(spotify?.trackId || spotify?.artworkUrl);
+      icon.toggleAttribute('data-playing', playing);
+      status.textContent = spotify?.text ?? activityUnavailable;
+      title.textContent = spotify?.title ?? spotify?.text ?? '';
+      artist.textContent = [spotify?.artist, spotify?.album].filter(Boolean).join(' · ');
+      spotifyLink.hidden = !spotify?.trackId;
+      if (spotify?.trackId) spotifyLink.href = spotifyTrackUrl(spotify.trackId);
+      playback.hidden = !spotify?.durationMs || spotify.progressMs == null;
+      if (!playback.hidden && spotify?.durationMs) {
+        progress.max = spotify.durationMs;
+        duration.textContent = formatTime(spotify.durationMs);
+        updateProgress();
+      }
+      if (!playing) setPlayerOpen(false);
+      const artwork = spotify?.artworkUrl;
+      if (!artwork) {
+        cover.hidden = true;
+        cover.removeAttribute('src');
+      } else if (cover.getAttribute('src') !== artwork) {
+        cover.hidden = true;
+        cover.src = artwork;
+        void cover.decode().then(() => {
+          if (!signal.aborted && cover.getAttribute('src') === artwork) cover.hidden = false;
+        }, () => {});
       }
     }
-    function turn(showBack: boolean, direction = 1) {
+
+    const refresh = activityPolling(icon, signal, 30000, activity => renderTrack(activity?.spotify), () => !back.inert);
+
+    function turn(showBack: boolean, direction = 1, keyboard = false) {
       disc.classList.remove('dragging');
-      disc.style.transform = 'rotateY(' + (showBack ? direction * 180 : 0) + 'deg)';
+      disc.style.transform = `rotateY(${showBack ? direction * 180 : 0}deg)`;
+      icon.toggleAttribute('data-flipped', showBack);
       front.inert = showBack;
       back.inert = !showBack;
-      if (showBack) void showNowPlaying();
       reset.hidden = !showBack;
-      (showBack ? reset : front).focus({ preventScroll: true });
+      if (showBack) {
+        placePlayer();
+        updateProgress();
+        if (!track) status.textContent = activityLoading;
+        void refresh();
+        (keyboard ? backControl : reset).focus({ preventScroll: true });
+      } else {
+        setPlayerOpen(false);
+        front.focus({ preventScroll: true });
+      }
     }
     front.addEventListener('pointerdown', event => {
       if (!event.isPrimary || event.button !== 0) return;
@@ -63,42 +166,101 @@ import icon from '../../icon.jpg';
       ignoreClick = false;
       front.setPointerCapture(event.pointerId);
       disc.classList.add('dragging');
-    });
+    }, { signal });
     front.addEventListener('pointermove', event => {
       if (drag?.id !== event.pointerId || reducedMotion.matches) return;
       const progress = (event.clientX - drag.startX) / icon.clientWidth;
-      disc.style.transform = 'rotateY(' + Math.max(-180, Math.min(180, progress * 180)) + 'deg)';
-    });
+      disc.style.transform = `rotateY(${Math.max(-180, Math.min(180, progress * 180))}deg)`;
+    }, { signal });
     front.addEventListener('pointerup', event => {
       if (drag?.id !== event.pointerId) return;
       const distance = event.clientX - drag.startX;
       drag = undefined;
       ignoreClick = Math.abs(distance) > 5;
-      turn(Math.abs(distance) >= icon.clientWidth * 0.25, Math.sign(distance));
-    });
+      if (ignoreClick) turn(Math.abs(distance) >= icon.clientWidth * .25, Math.sign(distance));
+      else disc.classList.remove('dragging');
+    }, { signal });
     front.addEventListener('pointercancel', () => {
       drag = undefined;
       ignoreClick = true;
       turn(false);
-    });
+    }, { signal });
     front.addEventListener('click', event => {
-      if (!ignoreClick || event.detail === 0) turn(true);
-    });
-    reset.addEventListener('click', () => turn(false));
+      if (!ignoreClick || event.detail === 0) turn(true, 1, event.detail === 0);
+    }, { signal });
+    backControl.addEventListener('click', () => {
+      if (icon.hasAttribute('data-playing')) setPlayerOpen(!icon.hasAttribute('data-player-open'));
+    }, { signal });
+    icon.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !back.inert) turn(false);
+    }, { signal });
+    reset.addEventListener('click', () => turn(false), { signal });
   });
 </script>
 <style>
   .profile-icon { position: relative; width: var(--icon-size); aspect-ratio: 1; flex: none; perspective: 650px; }
-  .disc { width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .38s ease-out; }
+  .profile-icon[data-flipped] { z-index: 2; }
+  .disc { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .38s ease-out; }
   .disc.dragging { transition: none; }
   .front, .back { box-shadow: var(--shadow-rest); position: absolute; inset: 0; border-radius: 50%; overflow: hidden; backface-visibility: hidden; border: 1px solid var(--rule); }
   .front { padding: 0; background: white; cursor: grab; touch-action: pan-y; user-select: none; }
   .front:active { cursor: grabbing; }
   .front img { width: 100%; height: 100%; display: block; pointer-events: none; }
-  .back { transform: rotateY(180deg); }
-  .now-playing { width: 100%; height: 100%; display: grid; place-items: center; padding: 15%; background: var(--paper); text-align: center; overflow-wrap: anywhere; }
-  .now-playing :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .back { transform: rotateY(180deg); background: var(--paper); }
+  .back-control { display: grid; width: 100%; height: 100%; place-items: center; padding: 15%; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .back-control:focus-visible { outline-offset: -7px; }
+  .back-control:has(img:not([hidden])) { padding: 5%; }
+  .back-control img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 50%; grid-area: 1 / 1; }
+  .now-playing { grid-area: 1 / 1; text-align: center; overflow-wrap: anywhere; }
+  .back-control img:not([hidden]) + .now-playing { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .hint { position: absolute; bottom: 1%; left: 50%; transform: translateX(-50%); font: 14px/1 var(--sans); color: var(--accent); }
   .return { position: absolute; right: -4px; bottom: -4px; background: var(--paper); color: var(--accent); border: 1px solid var(--rule); border-radius: 1em; padding: 4px 9px; font: 500 12px var(--sans); cursor: pointer; }
-  @media (prefers-reduced-motion: reduce) { .disc { transition: none; } }
+  .profile-icon :global([data-activity-refresh]) { position: absolute; inset: -4px auto auto -4px; }
+  .profile-icon:not([data-flipped]) :global([data-activity-refresh]) { display: none; }
+
+  .spectrum { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 240ms ease-out; }
+  .spectrum span { position: absolute; inset: -4px; rotate: var(--angle); }
+  .spectrum i {
+    position: absolute; left: calc(50% - 1.5px); bottom: 100%; width: 3px; height: clamp(6px, 1vw, 14px);
+    border-radius: 8px; background: var(--accent); transform-origin: center bottom; scale: 1 .55;
+  }
+  .spectrum span:nth-child(4n + 2) i, .spectrum span:nth-child(4n + 3) i { background: var(--pink); }
+  [data-flipped][data-playing] .spectrum { opacity: .85; }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-flipped][data-playing] .spectrum i { animation: spectrum-beat var(--beat) ease-in-out var(--offset) infinite alternate; }
+    @keyframes spectrum-beat { from { scale: 1 .2; } to { scale: 1 1.25; } }
+  }
+
+  .player {
+    position: absolute; z-index: 1; inset-inline-start: 100%; top: 50%; translate: -12px -50%;
+    width: min(260px, var(--player-space, 248px)); padding-inline-start: 24px;
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity 210ms ease-out, translate 300ms cubic-bezier(.2, .7, .24, 1), visibility 210ms;
+  }
+  .player-card {
+    display: grid; gap: 5px; padding: 13px 14px; min-width: 0;
+    border: 1px solid var(--rule); border-radius: 12px;
+    background: var(--reader-bg); box-shadow: var(--shadow-raised); color: var(--ink);
+  }
+  .track, .artist { overflow-wrap: anywhere; line-height: 1.35; }
+  .artist { color: var(--muted); font-size: 13px; }
+  .artist:empty { display: none; }
+  .player-status { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; font-weight: 700; }
+  .player-status span { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .playback { color: var(--muted); font: 11px/1.4 ui-monospace, var(--sans); }
+  .playback progress { display: block; width: 100%; height: 6px; margin-block: 4px; accent-color: var(--accent); }
+  .playback div { display: flex; justify-content: space-between; }
+  .player a { justify-self: start; color: var(--accent); font-size: 12px; }
+  [data-player-below] .player { inset-inline: auto 0; top: 100%; padding-inline-start: 0; padding-block-start: 24px; translate: 0 -8px; }
+  [data-flipped][data-playing]:is([data-player-open], :has(.player:focus-within)) .player {
+    opacity: 1; translate: 0 -50%; visibility: visible; pointer-events: auto;
+  }
+  [data-flipped][data-playing][data-player-below]:is([data-player-open], :has(.player:focus-within)) .player { translate: 0; }
+  @media (hover: hover) {
+    [data-flipped][data-playing]:hover .player { opacity: 1; translate: 0 -50%; visibility: visible; pointer-events: auto; }
+    [data-flipped][data-playing][data-player-below]:hover .player { translate: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .disc, .spectrum, .player { transition: none; }
+  }
 </style>

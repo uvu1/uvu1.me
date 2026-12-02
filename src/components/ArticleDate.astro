@@ -1,8 +1,9 @@
 ---
+import { dateLabel } from '../lib/site.js';
 interface Props { date: Date }
-const date = Astro.props.date.toISOString().slice(0, 10);
+const date = dateLabel(Astro.props.date);
 ---
-<time class="meta-pill" data-enter="top" datetime={date}>
+<time class="meta-pill" data-enter="top" data-article-part="date" datetime={date}>
   <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/></svg>
   {date}
 </time>

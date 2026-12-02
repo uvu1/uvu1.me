@@ -1,0 +1,16 @@
+---
+import Twitter from '../assets/twitter.svg';
+import GitHub from '../assets/github.svg';
+
+interface Props { icons?: boolean }
+const { icons = false } = Astro.props;
+const links = [
+  { label: 'Twitter', href: 'https://x.com/kigou_', Icon: Twitter },
+  { label: 'GitHub', href: 'https://github.com/uvu1', Icon: GitHub },
+];
+---
+{links.map(({ label, href, Icon }) => (
+  <a class={icons ? 'social-icon' : undefined} aria-label={icons ? label : undefined} {href} target="_blank" rel="noopener noreferrer">
+    {icons ? <Icon aria-hidden="true" /> : `${label} ↗`}
+  </a>
+))}

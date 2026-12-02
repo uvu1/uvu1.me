@@ -1,15 +1,16 @@
 ---
-import { description, thumbnail } from '../../lib/publication';
+import { description, readingMinutes } from '../../lib/publication';
+import { articlePath, routes, thumbnail } from '../../lib/site.js';
+import { publishedArticles } from '../../lib/articles';
 import Page from '../../layouts/Page.astro';
 import ArticleDate from '../../components/ArticleDate.astro';
 import TagLink from '../../components/TagLink.astro';
 import ArticleTools from '../../components/ArticleTools.astro';
 import ArticleActions from '../../components/ArticleActions.astro';
-import { getCollection, render } from 'astro:content';
+import { render } from 'astro:content';
 
 export async function getStaticPaths() {
-  const articles = (await getCollection('articles', ({ data }) => !data.draft))
-    .sort((a, b) => a.data.date.getTime() - b.data.date.getTime() || a.id.localeCompare(b.id));
+  const articles = await publishedArticles({ oldestFirst: true });
   return articles.map((article, index) => ({
     params: { slug: article.id },
     props: { article, previous: articles[index - 1], next: articles[index + 1] },
@@ -18,21 +19,23 @@ export async function getStaticPaths() {
 
 const { article, previous, next } = Astro.props;
 const { Content, headings } = await render(article);
+const minutes = readingMinutes(article.body);
 ---
-<Page title={article.data.title + ' | uvu1.me'} description={description(article)} image={thumbnail(article.id)} type="article">
+<Page title={article.data.title} description={description(article)} image={thumbnail(article.id)} type="article">
   <ArticleTools headings={headings} slug={article.id} title={article.data.title}>
-    <article id="top" class="reader">
-      <a href="/articles/">← Articles</a>
-      <h1 data-article-title={article.id} data-enter="left">{article.data.title}</h1>
-      <p class="article-meta">
+    <article class="reader" data-article-id={article.id}>
+      <a href={routes.articles} data-article-return>← Articles</a>
+      <h1 data-article-part="title" data-enter="left">{article.data.title}</h1>
+      <p class="meta-row article-meta">
         <ArticleDate date={article.data.date} />
         {article.data.tags.map(tag => <TagLink tag={tag} />)}
+        <span class="reading-time" lang="en"><span aria-hidden="true">|</span> {minutes} {minutes === 1 ? 'min' : 'mins'} to read</span>
       </p>
       <div class="prose" data-enter="bottom"><Content /></div>
-      <ArticleActions title={article.data.title} />
+      <ArticleActions title={article.data.title} slug={article.id} />
       {(previous || next) && <nav class="article-neighbors" aria-label="前後の記事">
-        {previous && <a rel="prev" href={`/articles/${previous.id}/`}><small>← 前の記事</small>{previous.data.title}</a>}
-        {next && <a rel="next" href={`/articles/${next.id}/`}><small>次の記事 →</small>{next.data.title}</a>}
+        {previous && <a rel="prev" href={articlePath(previous.id)}><small>← 前の記事</small>{previous.data.title}</a>}
+        {next && <a rel="next" href={articlePath(next.id)}><small>次の記事 →</small>{next.data.title}</a>}
       </nav>}
     </article>
   </ArticleTools>
@@ -54,6 +57,7 @@ const { Content, headings } = await render(article);
   @media (max-width: 640px) {
     .article-neighbors a { grid-template-columns: minmax(0, 1fr); gap: 3px; padding-block: 12px; }
   }
-  .article-meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; color: var(--muted); font-size: 16px; }
+  .article-meta { margin: 0 0 20px; color: var(--muted); font-size: 16px; }
+  .reading-time { align-self: center; font-weight: 500; white-space: nowrap; }
   .prose > :global(:first-child) { margin-block-start: 0; }
 </style>

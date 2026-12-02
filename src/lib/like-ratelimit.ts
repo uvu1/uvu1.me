@@ -1,3 +1,5 @@
+import { hexDigest, sha256 } from './digest.js';
+
 type RateLimitRow = {
   count: number
 }
@@ -11,11 +13,8 @@ export type LikeRateLimitResult = {
   headers: HeadersInit
 }
 
-const CLIENT_WINDOW_SECONDS = 60
-const CLIENT_MAX_REQUESTS = 20
-
-const IP_WINDOW_SECONDS = 60
-const IP_MAX_REQUESTS = 60
+const WINDOW_SECONDS = 60
+const MAX_REQUESTS = { client: 20, ip: 60 }
 
 function getClientIp(request: Request) {
   return (
@@ -23,15 +22,6 @@ function getClientIp(request: Request) {
     request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
     'unknown'
   )
-}
-
-async function sha256(input: string) {
-  const data = new TextEncoder().encode(input)
-  const digest = await crypto.subtle.digest('SHA-256', data)
-
-  return [...new Uint8Array(digest)]
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('')
 }
 
 function createHeaders(result: Omit<LikeRateLimitResult, 'headers'>) {
@@ -63,11 +53,7 @@ async function hitRateLimit(params: {
       INSERT INTO like_rate_limits (rate_key, window_start, count, updated_at)
       VALUES (?, ?, 1, CURRENT_TIMESTAMP)
       ON CONFLICT(rate_key) DO UPDATE SET
-        window_start = CASE
-          WHEN like_rate_limits.window_start = excluded.window_start
-            THEN like_rate_limits.window_start
-          ELSE excluded.window_start
-        END,
+        window_start = excluded.window_start,
         count = CASE
           WHEN like_rate_limits.window_start = excluded.window_start
             THEN like_rate_limits.count + 1
@@ -85,20 +71,8 @@ async function hitRateLimit(params: {
   const remaining = Math.max(0, params.limit - count)
   const retryAfter = Math.max(1, reset - now)
 
-  return {
-    allowed,
-    limit: params.limit,
-    remaining,
-    reset,
-    retryAfter,
-    headers: createHeaders({
-      allowed,
-      limit: params.limit,
-      remaining,
-      reset,
-      retryAfter,
-    }),
-  } satisfies LikeRateLimitResult
+  const result = { allowed, limit: params.limit, remaining, reset, retryAfter }
+  return { ...result, headers: createHeaders(result) } satisfies LikeRateLimitResult
 }
 
 function moreRestrictive(
@@ -117,27 +91,18 @@ export async function checkLikeRateLimit(params: {
   slug: string
   clientId: string
 }) {
-  const ip = getClientIp(params.request)
+  async function limitFor(scope: keyof typeof MAX_REQUESTS, value: string) {
+    const key = hexDigest(await sha256(`likes:${scope}:${params.slug}:${value}`))
+    return hitRateLimit({
+      db: params.db,
+      key,
+      limit: MAX_REQUESTS[scope],
+      windowSeconds: WINDOW_SECONDS,
+    })
+  }
 
-  const clientKey = await sha256(
-    `likes:client:${params.slug}:${params.clientId}`,
+  return moreRestrictive(
+    await limitFor('client', params.clientId),
+    await limitFor('ip', getClientIp(params.request)),
   )
-
-  const ipKey = await sha256(`likes:ip:${params.slug}:${ip}`)
-
-  const clientLimit = await hitRateLimit({
-    db: params.db,
-    key: clientKey,
-    limit: CLIENT_MAX_REQUESTS,
-    windowSeconds: CLIENT_WINDOW_SECONDS,
-  })
-
-  const ipLimit = await hitRateLimit({
-    db: params.db,
-    key: ipKey,
-    limit: IP_MAX_REQUESTS,
-    windowSeconds: IP_WINDOW_SECONDS,
-  })
-
-  return moreRestrictive(clientLimit, ipLimit)
 }

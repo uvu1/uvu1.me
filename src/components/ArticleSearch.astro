@@ -1,21 +1,27 @@
+---
+import { searchQueryLimit } from '../lib/api.js';
+---
 <article-search>
   <form>
-    <label>タイトル・タグ・本文から検索<input type="search" maxlength="256" required /></label>
+    <label>タイトル・タグ・本文から検索<input type="search" maxlength={searchQueryLimit} required /></label>
     <button type="submit">意味で探す</button>
   </form>
   <p role="status"></p>
   <ul></ul>
 </article-search>
 <script>
-  interface Entry { id: string; title: string; tags: string[]; body: string }
+  import { articlePath } from '../lib/site.js';
+  import { loadSearchIndex, normalizeSearchText, searchIndexEntry, searchPath, searchQueryLimit } from '../lib/api.js';
+  import { articleSearchText } from '../lib/markdown.js';
+  import { latestOperation } from '../scripts/pageEffects';
+  type Entry = ReturnType<typeof searchIndexEntry>;
   let cached: Promise<Entry[]> | undefined;
   function loadIndex() {
-    return cached ??= fetch('/search-index.json').then(response => {
-      if (!response.ok) throw new Error('Search index unavailable');
-      return response.json() as Promise<Entry[]>;
+    return cached ??= loadSearchIndex().then(entries => {
+      if (!entries) throw new Error('Search index unavailable');
+      return entries;
     }).catch(error => { cached = undefined; throw error; });
   }
-  const normalize = (value: string) => value.normalize('NFKC').toLowerCase().trim();
   class ArticleSearch extends HTMLElement {
     controller?: AbortController;
     connectedCallback() {
@@ -25,7 +31,7 @@
       const input = this.querySelector('input')!;
       const status = this.querySelector('[role=status]')!;
       const list = this.querySelector('ul')!;
-      let revision = 0;
+      const searches = latestOperation(signal);
       let pending: AbortController | undefined;
       signal.addEventListener('abort', () => pending?.abort(), { once: true });
       function show(entries: Entry[], message: string) {
@@ -33,37 +39,37 @@
         list.replaceChildren(...entries.map(entry => {
           const li = document.createElement('li');
           const a = document.createElement('a');
-          a.href = '/articles/' + encodeURIComponent(entry.id) + '/';
+          a.href = articlePath(entry.id);
           a.textContent = entry.title;
-          a.dataset.articleTitle = entry.id;
           li.append(a);
           return li;
         }));
       }
       async function search(semantic: boolean) {
-        const version = ++revision;
+        const current = searches.start();
         pending?.abort();
-        const query = normalize(input.value);
+        const query = normalizeSearchText(input.value);
         if (!query) { show([], ''); return; }
+        if (query.length > searchQueryLimit) { show([], `検索語は${searchQueryLimit}文字以内で入力してください。`); return; }
         const words = query.split(/\s+/);
         let matches: Entry[] = [];
         try {
           const articles = await loadIndex();
-          if (version !== revision || signal.aborted) return;
+          if (!current()) return;
           matches = articles.filter(a => {
-            const text = normalize([a.title, ...a.tags, a.body].join(' '));
+            const text = normalizeSearchText(articleSearchText(a));
             return words.every(word => text.includes(word));
           });
           if (!semantic) { show(matches, matches.length + '件'); return; }
           show(matches, '意味が近い記事を検索中…');
           pending = new AbortController();
-          const res = await fetch('/api/search?' + new URLSearchParams({ q: query }), { signal: pending.signal });
+          const res = await fetch(searchPath + '?' + new URLSearchParams({ q: query }), { signal: pending.signal });
           if (!res.ok) throw new Error('AI unavailable');
           const ids: string[] = await res.json();
           const results = ids.flatMap(id => articles.find(a => a.id === id) ?? []);
-          if (version === revision && !signal.aborted) show(results, '意味が近い記事 ' + results.length + '件');
+          if (current()) show(results, '意味が近い記事 ' + results.length + '件');
         } catch {
-          if (version === revision && !signal.aborted) show(matches, semantic ? 'AI検索を利用できません。キーワード一致 ' + matches.length + '件' : '記事を読み込めませんでした。');
+          if (current()) show(matches, semantic ? 'AI検索を利用できません。キーワード一致 ' + matches.length + '件' : '記事を読み込めませんでした。');
         }
       }
       input.addEventListener('input', () => search(false), { signal });

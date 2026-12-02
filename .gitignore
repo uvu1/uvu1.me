@@ -2,6 +2,7 @@ node_modules/
 dist/
 .astro/
 .wrangler/
+.wrangler-preview-*.json
 .agents/
 .aws/
 .codex/

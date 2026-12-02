@@ -1,0 +1,10 @@
+---
+---
+{import.meta.env.DEV && <button type="button" class="refresh" data-activity-refresh disabled>近況を更新</button>}
+<style>
+  .refresh {
+    padding: 4px 9px; border: 1px solid var(--rule); border-radius: 1em;
+    background: var(--paper); color: var(--accent); font: 500 12px var(--sans); cursor: pointer;
+  }
+  .refresh:disabled { cursor: wait; }
+</style>

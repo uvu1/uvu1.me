@@ -1,44 +1,82 @@
 import { onPageElement } from './onPageElement';
+import { disconnectOnAbort, reducedMotionPreference } from './pageEffects';
 
-const motion = matchMedia('(prefers-reduced-motion: no-preference)');
-const sharedTitle = 'data-shared-title';
+const reducedMotion = reducedMotionPreference();
+const sharedArticle = '[data-shared-article]';
+const articleReader = '.reader[data-article-id]';
+const articlePart = '[data-article-part]';
+let transitionCount = 0;
 
-// Choose just the matching pair before the browser captures the outgoing page.
+// Give only the matching card and detail elements names before the old page is captured.
 document.addEventListener('astro:before-preparation', event => {
   const load = event.loader;
   event.loader = async () => {
     await load();
     if (event.signal.aborted || event.defaultPrevented) return;
-    document.querySelector(`[${sharedTitle}]`)?.removeAttribute(sharedTitle);
-    if (!motion.matches || !document.startViewTransition) return;
+    if (reducedMotion.matches || !document.startViewTransition) return;
+
+    if (event.info?.fromSiteMenu) {
+      const menu = document.querySelector('#site-menu[open]');
+      if (menu) {
+        menu.setAttribute('data-menu-leaving', '');
+        event.signal.addEventListener('abort', () => menu.removeAttribute('data-menu-leaving'), { once: true });
+      }
+    }
 
     const incoming = event.newDocument;
-    const heading = 'h1[data-article-title]';
-    const detail = incoming.querySelector<HTMLElement>(heading) ?? document.querySelector<HTMLElement>(heading);
-    if (!detail) return;
-    const selector = `[data-article-title="${CSS.escape(detail.dataset.articleTitle!)}"]`;
-    const otherPage = detail.ownerDocument === incoming ? document : incoming;
-    const clicked = event.sourceElement?.closest('a');
-    const match = clicked?.matches(selector) ? clicked : otherPage.querySelector(selector);
-    if (!match || match.matches(heading)) return;
-    detail.setAttribute(sharedTitle, '');
-    match.setAttribute(sharedTitle, '');
+    const incomingReader = incoming.querySelector<HTMLElement>(articleReader);
+    const reader = incomingReader ?? document.querySelector<HTMLElement>(articleReader);
+    if (!reader) return;
+
+    const listing = incomingReader ? document : incoming;
+    const card = listing.querySelector<HTMLElement>(`.entry[data-article-id="${CSS.escape(reader.dataset.articleId!)}"]`);
+    if (!card) return;
+
+    const source = event.sourceElement;
+    if (incomingReader && source && !card.querySelector('.entry-title')?.contains(source)) return;
+
+    const transitionId = ++transitionCount;
+    const marked = new Map<HTMLElement, string>();
+    const cardParts = [...card.querySelectorAll<HTMLElement>(articlePart)];
+    for (const [index, part] of [...reader.querySelectorAll<HTMLElement>(articlePart)].entries()) {
+      const match = cardParts.findIndex(candidate => candidate.dataset.articlePart === part.dataset.articlePart);
+      if (match < 0) continue;
+      const [cardPart] = cardParts.splice(match, 1);
+      const name = `article-${transitionId}-${index}`;
+      for (const element of [part, cardPart]) {
+        element.dataset.sharedArticle = '';
+        element.style.viewTransitionName = name;
+        marked.set(element, name);
+      }
+    }
+
+    function clear() {
+      for (const [element, name] of marked) {
+        if (element.style.viewTransitionName !== name) continue;
+        delete element.dataset.sharedArticle;
+        element.style.viewTransitionName = '';
+      }
+    }
+    document.addEventListener('astro:before-swap', swap => {
+      event.signal.removeEventListener('abort', clear);
+      void swap.viewTransition.finished.then(clear, clear);
+    }, { once: true, signal: event.signal });
+    event.signal.addEventListener('abort', clear, { once: true });
   };
 });
 
 // Animate the live page on back, including when the browser skips its snapshot transition.
 document.addEventListener('astro:before-swap', event => {
-  if (event.direction !== 'back') return;
+  if (event.direction !== 'back' || event.newDocument.querySelector(sharedArticle)) return;
   event.viewTransition.ready.catch(() => {});
   event.viewTransition.skipTransition();
 });
 
 onPageElement('main', (main, signal) => {
-  if (!motion.matches) return;
+  if (reducedMotion.matches) return;
   const returning = document.documentElement.dataset.astroTransition === 'back';
-  if (returning) main.classList.add('history-return');
+  if (returning && !main.querySelector(sharedArticle)) main.classList.add('history-return');
   function enter(element: HTMLElement, index: number) {
-    if (element.hasAttribute(sharedTitle)) return;
     element.style.setProperty('--enter-index', String(Math.min(index, 4)));
     element.classList.add('entering');
   }
@@ -50,9 +88,10 @@ onPageElement('main', (main, signal) => {
       enter(entry.target as HTMLElement, index++);
     }
   });
-  signal.addEventListener('abort', () => observer.disconnect(), { once: true });
+  disconnectOnAbort(observer, signal);
   let index = 0;
   for (const element of main.querySelectorAll<HTMLElement>('[data-enter]')) {
+    if (element.matches(sharedArticle)) continue;
     const { top, bottom } = element.getBoundingClientRect();
     if (bottom <= 0) continue;
     if (top >= innerHeight) observer.observe(element);

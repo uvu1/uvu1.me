@@ -1,0 +1,32 @@
+---
+interface Props { rail?: boolean; alignStart?: boolean }
+const { rail, alignStart } = Astro.props;
+---
+<div class:list={['feedback-anchor', { 'rail-feedback': rail, 'align-start': alignStart }]} data-action-feedback>
+  <slot />
+  <output class="feedback" aria-live="polite">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path class="check" d="m4 8 2.5 2.5L12 5"/><path class="error" d="M8 4v4m0 3v1"/></svg>
+    <span></span>
+  </output>
+</div>
+<style>
+  .feedback-anchor { position: relative; }
+  .feedback {
+    --feedback-rest: 0 0; --feedback-start: 0 4px;
+    position: absolute; z-index: 1; inset-block-end: calc(100% + 10px); inset-inline-end: 0;
+    display: flex; align-items: center; gap: 6px; padding: 6px 10px;
+    border: 1px solid var(--rule); border-radius: 999px; background: var(--reader-bg); color: var(--ink);
+    box-shadow: var(--shadow-raised); font-size: 13px; font-weight: 500; white-space: nowrap;
+    opacity: 0; pointer-events: none; translate: var(--feedback-start);
+  }
+  .feedback[data-result] { opacity: 1; translate: var(--feedback-rest); }
+  .feedback svg { width: 17px; height: 17px; padding: 2px; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--reader-bg)); border-radius: 50%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .feedback:not([data-result="error"]) .error, .feedback[data-result="error"] .check { display: none; }
+  .align-start .feedback { inset-inline: 0 auto; }
+  @media (min-width: 901px) {
+    .rail-feedback .feedback { inset: 50% auto auto calc(100% + 10px); --feedback-rest: 0 -50%; --feedback-start: -4px -50%; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .feedback { transition: opacity 170ms ease-out, translate 190ms ease-out; }
+  }
+</style>

@@ -2,30 +2,48 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
+import { apiPrefix, searchQueryLimit } from '../src/lib/api.js';
+import { articleGuid, articlePath, projectImage, routes, searchIndexPath, siteOrigin, thumbnail, thumbnailSize } from '../src/lib/site.js';
 import { securityHeaders } from '../worker/security-headers.js';
+import { assetHeadersPath, indexingDisabled, isPreviewBuild } from '../config/asset-headers.js';
 
 const read = path => readFile(join('dist', path), 'utf8');
-const headerRules = (await read('_headers')).split('\n').map(line => line.trim());
+const wrangler = JSON.parse(await readFile('wrangler.jsonc', 'utf8'));
+assert.deepEqual(wrangler.assets.run_worker_first, [apiPrefix + '*'], 'Worker API route prefix');
+const headerRules = (await read(assetHeadersPath)).split('\n').map(line => line.trim());
 for (const [name, value] of Object.entries(securityHeaders)) assert(headerRules.includes(`${name}: ${value}`), name);
-assert.equal(headerRules.includes('X-Robots-Tag: noindex, nofollow'), process.env.SITE_PREVIEW === '1');
-const articles = JSON.parse(await read('search-index.json'));
+for (const [name, value] of Object.entries(indexingDisabled)) {
+  assert.equal(headerRules.includes(`${name}: ${value}`), isPreviewBuild());
+}
+const articles = JSON.parse(await read(searchIndexPath));
 assert(articles.length > 0, '記事サブモジュールが空です');
-const rss = await read('rss.xml');
+const rss = await read(routes.rss);
+assert(rss.includes('<guid isPermaLink="true">https://uvu1.me/articles/abc464</guid>'), 'Existing RSS GUID for abc464');
+const bundledAssets = await readdir(join('dist', '_astro'), { recursive: true });
+assert(!bundledAssets.some(asset => /(?:\.mdx?$|(?:^|[/\\])qiita\..+\.js$)/i.test(asset)), 'Article source files must not be published as assets');
 const sitemap = await read('sitemap.xml');
-const listing = await read('articles/index.html');
+const listing = await read(routes.articles + 'index.html');
+const search = await read(routes.search + 'index.html');
+assert(search.includes(`maxlength="${searchQueryLimit}"`), 'Search input length');
+const images = listing.match(/<img\b[^>]*>/g) ?? [];
+const rssImages = rss.match(/<media:thumbnail\b[^>]*>/g) ?? [];
+const hasThumbnailSize = element => element?.includes(`width="${thumbnailSize.width}"`)
+  && element.includes(`height="${thumbnailSize.height}"`);
 for (const { id } of articles) {
-  const path = '/articles/' + encodeURIComponent(id);
-  const image = '/thumbnails/' + encodeURIComponent(id) + '.png';
-  const page = await read(path + '/index.html');
-  assert(rss.includes(`<guid isPermaLink="true">https://uvu1.me${path}</guid>`), id);
-  assert(sitemap.includes('https://uvu1.me' + path + '/'), id);
-  assert(page.includes('https://uvu1.me' + image) && listing.includes(image), id);
+  const path = articlePath(id);
+  const image = thumbnail(id);
+  const page = await read(path + 'index.html');
+  assert(rss.includes(`<guid isPermaLink="true">${articleGuid(id)}</guid>`), id);
+  assert(sitemap.includes(siteOrigin + path), id);
+  assert(page.includes(siteOrigin + image), id);
+  assert(hasThumbnailSize(images.find(element => element.includes(`src="${image}"`))), id);
+  assert(hasThumbnailSize(rssImages.find(element => element.includes(`url="${siteOrigin}${image}"`))), id);
   const meta = await sharp(join('dist', image)).metadata();
-  assert.equal(meta.width, 1200);
-  assert.equal(meta.height, 630);
+  assert.equal(meta.width, thumbnailSize.width);
+  assert.equal(meta.height, thumbnailSize.height);
 }
 const projects = (await readdir('src/content/projects')).filter(p => p.endsWith('.md'));
-const page = await read('projects/index.html');
+const page = await read(routes.projects + 'index.html');
 
 for (const file of projects) {
   const id = file.slice(0, -3);
@@ -33,7 +51,7 @@ for (const file of projects) {
   const repo = source.match(/^repo:\s*['"]?(https:\/\/github\.com\/[^\s'"]+)/m)?.[1];
   assert(repo && page.includes(`href="${repo}"`), id);
   if (/^topRepoOrder:/m.test(source)) {
-    const image = '/projects/' + id + '.webp';
+    const image = projectImage(id);
     assert(page.includes('src="' + image + '"'), id);
     assert.equal((await sharp(join('dist', image)).metadata()).format, 'webp');
   }

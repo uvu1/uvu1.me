@@ -1,21 +1,38 @@
-import { readFile } from 'node:fs/promises';
-import { extname } from 'node:path';
+import { lstat, readFile, readdir } from 'node:fs/promises';
+import { extname, join, relative, resolve, sep } from 'node:path';
+import publication from '../../content/articles/publication.json';
+
+const articlesDirectory = resolve('src/content/articles');
+const imageDirectory = resolve(articlesDirectory, publication.imageFolder);
 
 const mime: Record<string, string> = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
   '.webp': 'image/webp', '.avif': 'image/avif',
 };
 
-export function getStaticPaths() {
-  const files = import.meta.glob('/src/content/articles/images/**/*', { query: '?url' });
-  return Object.keys(files).filter(file => mime[extname(file).toLowerCase()]).map(file => ({
-    params: { file: file.slice('/src/content/articles/images/'.length) },
-    props: { source: file.slice(1) },
-  }));
+export async function getStaticPaths() {
+  if (!imageDirectory.startsWith(articlesDirectory + sep)) throw new Error('Invalid article image directory');
+  const directory = await lstat(imageDirectory).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== 'ENOENT') throw error;
+    return undefined;
+  });
+  if (!directory) return [];
+  if (!directory.isDirectory()) throw new Error('Article image directory must be a directory');
+
+  const files = await readdir(imageDirectory, { recursive: true, withFileTypes: true });
+  return files.flatMap(file => {
+    const contentType = mime[extname(file.name).toLowerCase()];
+    if (!file.isFile() || !contentType) return [];
+    const source = join(file.parentPath, file.name);
+    return [{
+      params: { file: relative(imageDirectory, source).split(sep).join('/') },
+      props: { source, contentType },
+    }];
+  });
 }
 
-export async function GET({ props }: { props: { source: string } }) {
-  return new Response(await readFile(props.source), {
-    headers: { 'Content-Type': mime[extname(props.source).toLowerCase()] },
+export async function GET({ props: { source, contentType } }: { props: { source: string; contentType: string } }) {
+  return new Response(await readFile(source), {
+    headers: { 'Content-Type': contentType },
   });
 }

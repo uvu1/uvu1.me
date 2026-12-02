@@ -1,9 +1,11 @@
 ---
 import { getCollection } from 'astro:content';
+import DialogClose from './DialogClose.astro';
+import SectionHeading from './SectionHeading.astro';
+import { projectImage, routes, siteName } from '../lib/site.js';
 const projects = (await getCollection('projects')).sort((a, b) => Number(b.data.featured) - Number(a.data.featured) || +b.data.date - +a.data.date || a.id.localeCompare(b.id));
 interface Props { preview?: boolean }
 const { preview = false } = Astro.props;
-const Heading = preview ? 'h2' : 'h1';
 const topRepos = projects.filter(entry => entry.data.topRepoOrder !== undefined)
   .sort((a, b) => a.data.topRepoOrder! - b.data.topRepoOrder!);
 const remaining = projects.filter(entry => entry.data.topRepoOrder === undefined);
@@ -13,19 +15,18 @@ const groups = [
 ];
 ---
 <section class="projects" id="projects">
-  <div class="section-title" data-enter="left">
-    <Heading class={preview ? 'marked-heading' : undefined}>Projects</Heading>
-    {preview && <a href="/projects/">作品一覧へ →</a>}
-  </div>
+  <SectionHeading title="Projects" {preview}>
+    {preview && <a class="project-archive" href={routes.projects}>作品一覧へ →</a>}
+  </SectionHeading>
   {groups.map(({ top, entries }) => entries.length > 0 && <div class:list={['repo-group', { 'top-repos': top }]}>
     {top && <h2 class="repo-label">Top Repo</h2>}
-    <div class="project-grid">
+    <div class:list={['project-grid', { 'split-grid': top }]}>
     {entries.map(entry => {
       const project = entry.data;
-      const shot = '/projects/' + entry.id + '.webp';
+      const shot = projectImage(entry.id);
       return (
         <article class="project">
-          {top && <img class="project-preview" data-project={entry.id} data-dark-src={entry.id === 'uvu1.me' ? '/projects/uvu1.me-dark.webp' : undefined} data-enter="left" src={shot} alt={project.title + 'の使用画面'} loading="lazy" />}
+          {top && <img class="project-preview" data-project={entry.id} data-dark-src={entry.id === siteName ? projectImage(entry.id, '-dark') : undefined} data-enter="left" src={shot} alt={project.title + 'の使用画面'} loading="lazy" />}
           <div class="project-copy" data-enter="bottom">
             <h3><button type="button" class="project-open" aria-haspopup="dialog">{project.title}</button></h3>
             <div class="description"><p>{project.description}</p><small>{project.stack.join(' / ')} · {project.status}</small></div>
@@ -36,17 +37,18 @@ const groups = [
     })}
     </div>
   </div>)}
-  <dialog aria-labelledby="project-preview-title" closedby="any">
+  <dialog class="panel-dialog" aria-labelledby="project-preview-title" closedby="any">
     <img class="detail-image" alt="" hidden />
-    <div class="preview-caption">
+    <div class="dialog-heading preview-caption">
       <h2 id="project-preview-title"></h2>
-      <form method="dialog"><button autofocus>閉じる</button></form>
+      <DialogClose autofocus>閉じる</DialogClose>
     </div>
     <div class="detail-body"></div>
   </dialog>
 </section>
 <script>
   import { onPageElement } from '../scripts/onPageElement';
+  import { disconnectOnAbort, hasModifierKey } from '../scripts/pageEffects';
   onPageElement<HTMLElement>('.projects', (section, signal) => {
     const dialog = section.querySelector('dialog')!;
     const image = dialog.querySelector<HTMLImageElement>('.detail-image')!;
@@ -62,13 +64,13 @@ const groups = [
       syncTheme();
       const observer = new MutationObserver(syncTheme);
       observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-      signal.addEventListener('abort', () => observer.disconnect(), { once: true });
+      disconnectOnAbort(observer, signal);
     }
     section.querySelectorAll<HTMLElement>('.project').forEach(card => {
       card.addEventListener('click', event => {
         const link = (event.target as Element).closest('a');
         if (link && !link.matches('.project-preview')) return;
-        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        if (hasModifierKey(event)) return;
         event.preventDefault();
         const preview = card.querySelector<HTMLImageElement>('img.project-preview');
         image.hidden = !preview;
@@ -98,11 +100,10 @@ const groups = [
 </script>
 <style>
   .projects { margin-inline: var(--content-inset); }
-  .section-title a, .project-copy :global(a) { color: var(--accent); }
+  .project-archive, .project-copy :global(a) { color: var(--accent); }
   .repo-label { margin: 24px 0 12px; font-size: 1.15rem; }
   .repo-group { padding-bottom: 32px; }
   .project-grid { display: grid; }
-  .top-repos .project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .project { min-width: 0; cursor: pointer; border-bottom: 1px solid var(--rule); }
   .top-repos .project { overflow: hidden; border: 1px solid var(--rule); border-radius: 8px; box-shadow: var(--shadow-rest); }
   @media (prefers-reduced-motion: no-preference) {
@@ -118,14 +119,13 @@ const groups = [
   .project-open { color: inherit; font: inherit; background: none; border: 0; padding: 0; text-align: start; cursor: pointer; }
   .project-copy h3 { margin: 0; font-size: 20px; }
   .project-copy :global(p) { margin: 6px 0 0; line-height: 1.6; }
-  dialog { box-shadow: var(--shadow-raised); width: min(92vw, 960px); max-height: 90svh; padding: 0; background: var(--page-bg); color: var(--ink); border: 1px solid var(--rule); border-radius: 8px; }
+  dialog { width: min(92vw, 960px); max-height: 90svh; padding: 0; background: var(--page-bg); border-radius: 8px; }
   dialog::backdrop { background: rgb(6 25 51 / 65%); }
   .detail-image:not([hidden]) { display: block; width: 100%; max-height: 58svh; object-fit: contain; }
-  .preview-caption { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; }
+  .preview-caption { padding: 10px 16px; }
   .preview-caption h2 { margin: 0; font-size: 22px; }
   .detail-body { padding: 0 16px 18px; overflow-wrap: anywhere; line-height: 1.7; }
   .detail-body :global(p:first-child) { margin-top: 0; }
   .detail-body :global(a) { color: var(--accent); }
-  .preview-caption button { padding: 6px 16px; border: 1px solid var(--accent); border-radius: 2em; color: var(--accent); background: var(--paper); font: inherit; cursor: pointer; }
-  @media (max-width: 640px) { .top-repos .project-grid { grid-template-columns: 1fr; } }
+  .preview-caption :global(button) { padding: 6px 16px; border: 1px solid var(--accent); border-radius: 2em; color: var(--accent); background: var(--paper); font: inherit; cursor: pointer; }
 </style>

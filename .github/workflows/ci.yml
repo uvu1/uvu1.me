@@ -11,5 +11,4 @@ jobs:
         with:
           submodules: recursive
       - uses: ./.github/actions/setup
-      - run: mise exec -- bun run ci
-      - run: mise exec -- wrangler deploy --dry-run --outdir "${RUNNER_TEMP}/worker"
+      - uses: ./.github/actions/check-worker

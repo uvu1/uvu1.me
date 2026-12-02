@@ -1,39 +1,44 @@
 ---
 import '../style.css';
 import ArticleSearch from '../components/ArticleSearch.astro';
+import DialogClose from '../components/DialogClose.astro';
+import SocialLinks from '../components/SocialLinks.astro';
+import BrandLink from '../components/BrandLink.astro';
+import { routes, siteName } from '../lib/site.js';
 import { ClientRouter } from 'astro:transitions';
 const sections = [
-  { label: 'About', href: '/about/' },
-  { label: 'Articles', href: '/articles/' },
-  { label: 'Projects', href: '/projects/' },
+  { label: 'About', href: routes.about },
+  { label: 'Articles', href: routes.articles },
+  { label: 'Projects', href: routes.projects },
 ];
-const navigation = [...sections, { label: 'Tags', href: '/tags/' }];
-const { title = 'uvu1.me', description = 'インターネット屋さんの日記帳', image = '/ogp.png?v=4', type = 'website' } = Astro.props;
-const siteName = 'uwu';
-const shareTitle = Astro.url.pathname === '/' ? siteName : title;
+const navigation = [...sections, { label: 'Tags', href: routes.tags }];
+const { title: pageTitle, description = 'インターネット屋さんの日記帳', image = '/ogp.png?v=4', type = 'website' } = Astro.props;
+const title = pageTitle ? `${pageTitle} | ${siteName}` : siteName;
+const shareName = 'uwu';
+const shareTitle = Astro.url.pathname === routes.home ? shareName : title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const imageUrl = new URL(image, Astro.site);
 ---
 <!doctype html><html lang="ja" transition:animate="none"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width"/><title>{title}</title>
-<link rel="canonical" href={canonical}/><link rel="alternate" type="application/rss+xml" title="uvu1.me" href="/rss.xml"/>
+<link rel="canonical" href={canonical}/><link rel="alternate" type="application/rss+xml" title={siteName} href={routes.rss}/>
 <link rel="icon" href="/favicons/favicon-32.png"/><meta name="description" content={description}/>
-<meta property="og:type" content={type}/><meta property="og:site_name" content={siteName}/><meta property="og:title" content={shareTitle}/><meta property="og:description" content={description}/>
+<meta property="og:type" content={type}/><meta property="og:site_name" content={shareName}/><meta property="og:title" content={shareTitle}/><meta property="og:description" content={description}/>
 <meta property="og:url" content={canonical.href}/><meta property="og:image" content={imageUrl.href}/>
 <meta name="twitter:title" content={shareTitle}/><meta name="twitter:description" content={description}/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:image" content={imageUrl.href}/><script is:inline src="/theme-init.js"></script><ClientRouter fallback="swap" /></head>
-<body><header transition:persist="site-header" transition:animate="none"><a class="brand" href="/">uvu1<span>.me</span></a>
+<body><header transition:persist="site-header" transition:animate="none"><BrandLink />
 <nav aria-label="ナビゲーション">{navigation.map(({ label, href }) => <a href={href}>{label}</a>)}</nav>
 <div class="header-tools">
-  <a href="/search/" aria-haspopup="dialog" aria-controls="search-dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="記事を検索" title="記事を検索 (Ctrl+K / ⌘K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></a>
-  <button type="button" id="theme-toggle" aria-label="ダークモード" title="ダークモード切替"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14a8.8 8.8 0 0 1-10.6-10.5A9 9 0 1 0 20.5 14Z"/></svg></button>
-  <button type="button" id="menu-toggle" aria-label="メニューを開く" aria-haspopup="dialog" aria-controls="site-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <a class="motion-control" href={routes.search} aria-haspopup="dialog" aria-controls="search-dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="記事を検索" title="記事を検索 (Ctrl+K / ⌘K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></a>
+  <button class="motion-control" type="button" id="theme-toggle" aria-label="ダークモード" title="ダークモード切替"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14a8.8 8.8 0 0 1-10.6-10.5A9 9 0 1 0 20.5 14Z"/></svg></button>
+  <button class="motion-control" type="button" id="menu-toggle" aria-label="メニューを開く" aria-haspopup="dialog" aria-controls="site-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
 </div></header>
 <dialog id="site-menu" aria-label="サイトメニュー">
-  <form method="dialog"><button autofocus aria-label="メニューを閉じる">×</button></form>
+  <DialogClose label="メニューを閉じる" autofocus />
   <div class="menu-content">
-    <p class="menu-command"><code>$ tree uvu1.me</code></p>
+    <p class="menu-command"><code>$ tree {siteName}</code></p>
     <nav aria-label="全画面ナビゲーション">
       <ul>
-        {[{ label: 'Home', href: '/' }, ...navigation].map(({ label, href }, index) => (
+        {[{ label: 'Home', href: routes.home }, ...navigation].map(({ label, href }, index) => (
           <li><span aria-hidden="true"></span>
             <a href={href} style={`--enter-index: ${index}`}>{label}</a>
           </li>
@@ -41,19 +46,19 @@ const imageUrl = new URL(image, Astro.site);
       </ul>
     </nav>
     <div class="menu-tools">
-      <a href="/search/" aria-haspopup="dialog" aria-controls="search-dialog">記事を検索</a>
+      <a href={routes.search} aria-haspopup="dialog" aria-controls="search-dialog">記事を検索</a>
       <button type="button" data-menu-theme>ダークモード</button>
     </div>
   </div>
 </dialog>
-<dialog id="search-dialog" aria-labelledby="search-title" closedby="any">
-  <div class="search-heading"><h2 id="search-title">記事検索</h2><form method="dialog"><button aria-label="検索を閉じる" title="検索を閉じる">×</button></form></div>
+<dialog class="panel-dialog" id="search-dialog" aria-labelledby="search-title" closedby="any">
+  <div class="dialog-heading search-heading"><h2 id="search-title">記事検索</h2><DialogClose label="検索を閉じる" title="検索を閉じる" /></div>
   <ArticleSearch />
 </dialog>
-<main><slot /></main>
+<main id="top"><slot /></main>
 <footer class="site-footer">
   <div class="footer-row">
-    <a class="brand" href="/">uvu1<span>.me</span></a>
+    <BrandLink />
     <nav aria-label="フッターのサイト内リンク">
       {sections.map(({ label, href }) => <a href={href}>{label}</a>)}
       <a href="/#colophon">Colophon</a>
@@ -61,16 +66,17 @@ const imageUrl = new URL(image, Astro.site);
   </div>
   <div class="footer-row">
     <nav aria-label="SNSリンク">
-      <a href="https://x.com/kigou_" target="_blank" rel="noopener noreferrer">Twitter ↗</a>
-      <a href="https://github.com/uvu1" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      <SocialLinks />
     </nav>
     <a class="back-top" href="#top">ページの先頭へ ↑</a>
   </div>
 </footer></body></html>
 <script>
   import '../scripts/pageMotion';
+  import '../scripts/articleReturn';
   import { navigate } from 'astro:transitions/client';
   import { onPageElement } from '../scripts/onPageElement';
+  import { hasModifierKey } from '../scripts/pageEffects';
   const header = document.querySelector('header')!;
   const menu = () => document.querySelector<HTMLDialogElement>('#site-menu')!;
   const menuToggle = header.querySelector<HTMLButtonElement>('#menu-toggle')!;
@@ -105,11 +111,18 @@ const imageUrl = new URL(image, Astro.site);
     dialog.addEventListener('cancel', dismiss, { signal });
     dialog.addEventListener('submit', dismiss, { signal });
     dialog.addEventListener('click', async event => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      if (event.button !== 0 || hasModifierKey(event)) return;
       const link = (event.target as Element).closest<HTMLAnchorElement>('nav a');
       if (!link) return;
       event.preventDefault();
-      if (await closeMenu(dialog)) await navigate(link.href);
+      if (link.pathname === location.pathname) {
+        if (await closeMenu(dialog)) {
+          if (location.hash) history.replaceState(history.state, '', link.href);
+          window.scrollTo({ top: 0 });
+        }
+        return;
+      }
+      await navigate(link.href, { sourceElement: link, info: { fromSiteMenu: true } });
     }, { signal });
   });
   async function openSearch() {
@@ -119,11 +132,11 @@ const imageUrl = new URL(image, Astro.site);
     dialog.querySelector('input')!.focus();
   }
   function handleSearchClick(event: Event) {
-    if (!(event instanceof MouseEvent) || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    if (!(event instanceof MouseEvent) || hasModifierKey(event)) return;
     event.preventDefault();
     void openSearch();
   }
-  header.querySelector('a[href="/search/"]')!.addEventListener('click', handleSearchClick);
+  header.querySelector('a[aria-controls=search-dialog]')!.addEventListener('click', handleSearchClick);
   document.addEventListener('keydown', event => {
     if (event.isComposing || event.altKey || event.shiftKey || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
     event.preventDefault();
@@ -136,9 +149,7 @@ const imageUrl = new URL(image, Astro.site);
     menu().querySelector('[data-menu-theme]')!.setAttribute('aria-pressed', pressed);
   }
   themeToggle.addEventListener('click', () => {
-    const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = theme;
-    try { localStorage.setItem('theme', theme); } catch {}
+    document.dispatchEvent(new Event('site:toggle-theme'));
     syncThemeButton();
   });
   document.addEventListener('astro:before-swap', event => {

@@ -1,9 +1,11 @@
+import { activityDisconnected } from '../src/lib/activity.js';
+
 // One short Gateway session per poll. Only the target member's status is retained.
 export async function discord(env) {
   const { DISCORD_GUILD_ID: guild, DISCORD_USER_ID: user } = env;
-  if (!guild || !user) return { text: '未連携' };
+  if (!guild || !user) return activityDisconnected;
   const token = await env.DISCORD_BOT_TOKEN?.get();
-  if (!token) return { text: '未連携' };
+  if (!token) return activityDisconnected;
   const signal = AbortSignal.timeout(20000);
   const response = await fetch('https://gateway.discord.gg/?v=10&encoding=json', {
     headers: { Upgrade: 'websocket' }, signal,
