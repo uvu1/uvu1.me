@@ -1,0 +1,11 @@
+---
+import { Image } from 'astro:assets';
+import umbrella from '../assets/umbrella.png';
+---
+<div class="sculpture">
+  <Image class="fallback" src={umbrella} alt="" width={640} format="webp" loading="eager" />
+</div>
+<style>
+  .sculpture :global(canvas) { cursor: grab; }
+  .sculpture :global(canvas:active) { cursor: grabbing; }
+</style>

@@ -1,0 +1,104 @@
+---
+import { Image } from 'astro:assets';
+import icon from '../../icon.jpg';
+---
+<div class="profile-icon" data-enter="right">
+  <div class="disc">
+    <button class="front" type="button" aria-label="プロフィール画像を裏返してSpotifyの再生状況を見る">
+      <Image src={icon} width={384} format="webp" alt="" draggable="false" loading="eager" />
+      <span class="hint" aria-hidden="true">↔</span>
+    </button>
+    <div class="back" inert><div class="now-playing" role="status"></div></div>
+  </div>
+  <button class="return" type="button" hidden aria-label="プロフィール画像に戻る">↶ 戻る</button>
+</div>
+<script>
+  import { onPageElement } from '../scripts/onPageElement';
+
+  onPageElement<HTMLElement>('.profile-icon', (icon, signal) => {
+    const disc = icon.querySelector<HTMLElement>('.disc')!;
+    const front = icon.querySelector<HTMLButtonElement>('.front')!;
+    const back = icon.querySelector<HTMLElement>('.back')!;
+    const reset = icon.querySelector<HTMLButtonElement>('.return')!;
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let drag: { id: number; startX: number } | undefined;
+    let ignoreClick = false;
+    const nowPlaying = back.querySelector<HTMLElement>('.now-playing')!;
+    let loading = false;
+    async function showNowPlaying() {
+      if (loading) return;
+      loading = true;
+      nowPlaying.textContent = '読み込み中…';
+      try {
+        const response = await fetch('/api/now', { signal });
+        if (!response.ok) throw new Error('Activity unavailable');
+        const { spotify } = await response.json();
+        if (signal.aborted) return;
+        nowPlaying.textContent = spotify?.text ?? '現在取得できません。';
+        if (spotify?.artworkUrl) {
+          const cover = new Image();
+          cover.alt = spotify.text;
+          cover.src = spotify.artworkUrl;
+          await cover.decode();
+          if (!signal.aborted) nowPlaying.replaceChildren(cover);
+        }
+      } catch {
+        if (!signal.aborted && nowPlaying.textContent === '読み込み中…') nowPlaying.textContent = '現在取得できません。';
+      } finally {
+        loading = false;
+      }
+    }
+    function turn(showBack: boolean, direction = 1) {
+      disc.classList.remove('dragging');
+      disc.style.transform = 'rotateY(' + (showBack ? direction * 180 : 0) + 'deg)';
+      front.inert = showBack;
+      back.inert = !showBack;
+      if (showBack) void showNowPlaying();
+      reset.hidden = !showBack;
+      (showBack ? reset : front).focus({ preventScroll: true });
+    }
+    front.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      drag = { id: event.pointerId, startX: event.clientX };
+      ignoreClick = false;
+      front.setPointerCapture(event.pointerId);
+      disc.classList.add('dragging');
+    });
+    front.addEventListener('pointermove', event => {
+      if (drag?.id !== event.pointerId || reducedMotion.matches) return;
+      const progress = (event.clientX - drag.startX) / icon.clientWidth;
+      disc.style.transform = 'rotateY(' + Math.max(-180, Math.min(180, progress * 180)) + 'deg)';
+    });
+    front.addEventListener('pointerup', event => {
+      if (drag?.id !== event.pointerId) return;
+      const distance = event.clientX - drag.startX;
+      drag = undefined;
+      ignoreClick = Math.abs(distance) > 5;
+      turn(Math.abs(distance) >= icon.clientWidth * 0.25, Math.sign(distance));
+    });
+    front.addEventListener('pointercancel', () => {
+      drag = undefined;
+      ignoreClick = true;
+      turn(false);
+    });
+    front.addEventListener('click', event => {
+      if (!ignoreClick || event.detail === 0) turn(true);
+    });
+    reset.addEventListener('click', () => turn(false));
+  });
+</script>
+<style>
+  .profile-icon { position: relative; width: var(--icon-size); aspect-ratio: 1; flex: none; perspective: 650px; }
+  .disc { width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .38s ease-out; }
+  .disc.dragging { transition: none; }
+  .front, .back { box-shadow: var(--shadow-rest); position: absolute; inset: 0; border-radius: 50%; overflow: hidden; backface-visibility: hidden; border: 1px solid var(--rule); }
+  .front { padding: 0; background: white; cursor: grab; touch-action: pan-y; user-select: none; }
+  .front:active { cursor: grabbing; }
+  .front img { width: 100%; height: 100%; display: block; pointer-events: none; }
+  .back { transform: rotateY(180deg); }
+  .now-playing { width: 100%; height: 100%; display: grid; place-items: center; padding: 15%; background: var(--paper); text-align: center; overflow-wrap: anywhere; }
+  .now-playing :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .hint { position: absolute; bottom: 1%; left: 50%; transform: translateX(-50%); font: 14px/1 var(--sans); color: var(--accent); }
+  .return { position: absolute; right: -4px; bottom: -4px; background: var(--paper); color: var(--accent); border: 1px solid var(--rule); border-radius: 1em; padding: 4px 9px; font: 500 12px var(--sans); cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { .disc { transition: none; } }
+</style>

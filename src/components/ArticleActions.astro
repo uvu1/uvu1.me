@@ -1,0 +1,48 @@
+---
+interface Props { title: string; rail?: boolean }
+const { title, rail = false } = Astro.props;
+const countId = rail ? 'rail-like-count' : 'end-like-count';
+const articleURL = new URL(Astro.url.pathname, 'https://uvu1.me').href;
+---
+<div class:list={['actions', rail ? 'rail' : 'end-actions']} data-enter={rail ? 'left' : 'bottom'} role="group" aria-label="記事へのいいねと共有">
+    <div class="like-group">
+      <button class="clap" disabled aria-label="いいねする" aria-describedby={countId} title="いいねする">
+        <span class="heart" aria-hidden="true">♡</span>
+      </button>
+      <small id={countId} class="count">—</small>
+    </div>
+    <span class="divider" aria-hidden="true"></span>
+    <a class="share-x" title="Xで共有" aria-label="Xで共有" target="_blank" rel="noopener noreferrer"
+      href={'https://twitter.com/intent/tweet?' + new URLSearchParams({ text: title, url: articleURL })}>𝕏</a>
+    <a class="share-hatena" title="はてなブックマークに追加" aria-label="はてなブックマークに追加" target="_blank" rel="noopener noreferrer"
+      href={'https://b.hatena.ne.jp/entry/panel/?url=' + encodeURIComponent(articleURL)}>B!</a>
+    <button class="copy" aria-label="リンクをコピー" title="リンクをコピー">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
+    </button>
+    <output class="feedback" aria-live="polite"></output>
+</div>
+<style>
+  .actions { display: flex; align-items: center; gap: 10px; }
+  .actions :global(:is(a, button)) { display: inline-flex; align-items: center; justify-content: center; gap: 3px; height: 44px; min-width: 44px; border: 1px solid var(--rule); border-radius: 30px; background: var(--page-bg); color: var(--accent); box-shadow: var(--shadow-rest); cursor: pointer; font: 700 17px/1 var(--sans); }
+  .actions :global(:is(a, button)):is(:hover, :focus-visible) { box-shadow: var(--shadow-raised); }
+  .like-group { display: flex; align-items: center; gap: 6px; }
+  .divider { width: 1px; height: 28px; background: var(--rule); flex: none; }
+  @media (min-width: 901px) {
+    .rail { margin-block-start: var(--rail-offset, 0px); }
+    .rail .like-group { flex-direction: column; gap: 3px; }
+    .rail .divider { width: 28px; height: 1px; }
+  }
+  .heart { font: 23px/1 var(--sans); }
+  .count { font-size: 11px; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: normal; }
+  .actions .clap:disabled { color: var(--muted); cursor: default; }
+  .feedback:not(:empty) { position: absolute; top: 100%; margin-top: 6px; padding: 6px 12px; border-radius: 6px; color: var(--page-bg); background: var(--ink); font-size: 13px; white-space: nowrap; }
+  .rail { position: sticky; top: calc(var(--header-height) + 16px); flex-direction: column; }
+  .end-actions { position: relative; justify-content: center; flex-wrap: wrap; padding-block: 20px; margin-top: 24px; border-top: 1px solid var(--rule); }
+  .end-actions .feedback { position: absolute; }
+  .end-actions .feedback:not(:empty) { top: auto; bottom: 100%; }
+  @media (max-width: 900px) {
+    .rail { --enter-x: 0px; --enter-y: var(--enter-distance); }
+    .rail { position: fixed; z-index: 11; top: auto; inset-inline: 0; bottom: 0; flex-direction: row; justify-content: center; background: var(--page-bg); padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--rule); }
+    .rail .feedback:not(:empty) { top: auto; bottom: 100%; }
+  }
+</style>

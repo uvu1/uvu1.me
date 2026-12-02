@@ -1,0 +1,90 @@
+<article-search>
+  <form>
+    <label>タイトル・タグ・本文から検索<input type="search" maxlength="256" required /></label>
+    <button type="submit">意味で探す</button>
+  </form>
+  <p role="status"></p>
+  <ul></ul>
+</article-search>
+<script>
+  interface Entry { id: string; title: string; tags: string[]; body: string }
+  let cached: Promise<Entry[]> | undefined;
+  function loadIndex() {
+    return cached ??= fetch('/search-index.json').then(response => {
+      if (!response.ok) throw new Error('Search index unavailable');
+      return response.json() as Promise<Entry[]>;
+    }).catch(error => { cached = undefined; throw error; });
+  }
+  const normalize = (value: string) => value.normalize('NFKC').toLowerCase().trim();
+  class ArticleSearch extends HTMLElement {
+    controller?: AbortController;
+    connectedCallback() {
+      this.controller?.abort();
+      this.controller = new AbortController();
+      const { signal } = this.controller;
+      const input = this.querySelector('input')!;
+      const status = this.querySelector('[role=status]')!;
+      const list = this.querySelector('ul')!;
+      let revision = 0;
+      let pending: AbortController | undefined;
+      signal.addEventListener('abort', () => pending?.abort(), { once: true });
+      function show(entries: Entry[], message: string) {
+        status.textContent = message;
+        list.replaceChildren(...entries.map(entry => {
+          const li = document.createElement('li');
+          const a = document.createElement('a');
+          a.href = '/articles/' + encodeURIComponent(entry.id) + '/';
+          a.textContent = entry.title;
+          a.dataset.articleTitle = entry.id;
+          li.append(a);
+          return li;
+        }));
+      }
+      async function search(semantic: boolean) {
+        const version = ++revision;
+        pending?.abort();
+        const query = normalize(input.value);
+        if (!query) { show([], ''); return; }
+        const words = query.split(/\s+/);
+        let matches: Entry[] = [];
+        try {
+          const articles = await loadIndex();
+          if (version !== revision || signal.aborted) return;
+          matches = articles.filter(a => {
+            const text = normalize([a.title, ...a.tags, a.body].join(' '));
+            return words.every(word => text.includes(word));
+          });
+          if (!semantic) { show(matches, matches.length + '件'); return; }
+          show(matches, '意味が近い記事を検索中…');
+          pending = new AbortController();
+          const res = await fetch('/api/search?' + new URLSearchParams({ q: query }), { signal: pending.signal });
+          if (!res.ok) throw new Error('AI unavailable');
+          const ids: string[] = await res.json();
+          const results = ids.flatMap(id => articles.find(a => a.id === id) ?? []);
+          if (version === revision && !signal.aborted) show(results, '意味が近い記事 ' + results.length + '件');
+        } catch {
+          if (version === revision && !signal.aborted) show(matches, semantic ? 'AI検索を利用できません。キーワード一致 ' + matches.length + '件' : '記事を読み込めませんでした。');
+        }
+      }
+      input.addEventListener('input', () => search(false), { signal });
+      this.querySelector('form')!.addEventListener('submit', event => {
+        event.preventDefault();
+        search(true);
+      }, { signal });
+    }
+    disconnectedCallback() { this.controller?.abort(); }
+  }
+  if (!customElements.get('article-search')) customElements.define('article-search', ArticleSearch);
+</script>
+<style>
+  article-search { display: block; }
+  form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+  label { flex: 1 1 12rem; min-width: 0; font-size: 14px; }
+  input, button { font: inherit; background: var(--reader-bg); color: var(--ink); border: 1px solid var(--rule); border-radius: 8px; padding: 9px 12px; }
+  input { display: block; width: 100%; margin-top: 6px; font-size: 16px; }
+  button { cursor: pointer; color: var(--accent); }
+  p { color: var(--muted); }
+  ul { list-style: none; padding: 0; }
+  article-search :global(li) { padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  article-search :global(li a) { color: var(--accent); }
+</style>

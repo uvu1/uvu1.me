@@ -1,0 +1,70 @@
+---
+import { thumbnail } from '../lib/publication';
+import { getCollection } from 'astro:content';
+interface Props { preview?: boolean; tag?: string }
+const { preview = false, tag } = Astro.props;
+const articles = (await getCollection('articles', ({ data }) => !data.draft && (tag === undefined || data.tags.includes(tag)))).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime()
+);
+const pinnedIds = articles.filter(({ data }) => data.pin).slice(0, 2).map(({ id }) => id);
+const Heading = preview ? 'h2' : 'h1';
+const limit = Math.min(7, articles.length);
+const previewCount = limit > 0 && limit % 2 === 0 ? limit - 1 : limit;
+const previewIds = [
+  ...pinnedIds,
+  ...articles.map(article => article.id).filter(id => !pinnedIds.includes(id)),
+].slice(0, previewCount);
+const visibleArticles = preview ? articles.filter(article => previewIds.includes(article.id)) : articles;
+---
+<section id="articles">
+  <div class="section-title" data-enter="left">
+    <Heading class={preview ? 'marked-heading' : undefined}>{tag !== undefined ? `#${tag} の記事一覧` : 'Articles'}</Heading>
+    <span class="mono">{String(articles.length).padStart(2,'0')} ENTRIES</span>
+  </div>
+  {articles.length === 0 ? <p>記事がまだ投稿されていません</p> : <div class="article-grid">
+    {visibleArticles.map(({ id, data }) => {
+      const date = data.date.toISOString().slice(0, 10);
+      const pinIndex = pinnedIds.indexOf(id);
+      return (
+        <a data-enter="bottom" class:list={['entry', { 'pin-first': pinIndex === 0, 'pin-second': pinIndex === 1 }]} href={`/articles/${id}/`}>
+          {!preview && <img class="entry-thumb" src={thumbnail(id)} width="1200" height="630" alt="" loading="lazy" />}
+          <div class="entry-meta">
+            {pinIndex >= 0 && (
+              <span class="pin" lang="en">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <g transform="rotate(32 12 12)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+                    <path d="M12 15v7" />
+                    <path d="M8 3h8v2l-1.5 1v5l3 3v1H6.5v-1l3-3V6L8 5z" />
+                  </g>
+                </svg>
+                PINNED
+              </span>
+            )}
+            <time datetime={date}>{date.replaceAll('-', '.')}</time>
+          </div>
+          <h3 data-article-title={id}>{data.title}</h3>
+          <small>{data.tags.join(' / ')}</small>
+          <span class="entry-arrow" aria-hidden="true">↗</span>
+        </a>
+      );
+    })}
+    {preview && (
+      <a class="entry archive-link" data-enter="bottom" href="/articles/">
+        <span class="archive-copy">
+          <span class="mono">全{articles.length}件</span>
+          <strong>記事一覧へ</strong>
+          <small lang="en">Browse all articles</small>
+        </span>
+        <svg class="archive-arrow" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M4 16h23m-10-10 10 10-10 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </a>
+    )}
+  </div>}
+</section>
+
+<style>
+  .entry:has(.entry-thumb) { grid-template-rows: auto auto 1fr auto; }
+  .entry:has(.entry-thumb) .entry-arrow { grid-row: 2; }
+  .entry-thumb { grid-row: 1; width: 100%; height: auto; grid-column: 1 / -1; border-radius: 4px; }
+</style>

@@ -1,17 +1,127 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
   "name": "uvu1-me",
-  "compatibility_date": "2025-09-02",
-  "compatibility_flags": ["nodejs_compat"],
-  "main": "src/worker.ts",
-  "observability": {
-    "enabled": true,
+  "compatibility_date": "2026-12-01",
+  "main": "./worker/index.js",
+  "vars": {
+    "SPOTIFY_CLIENT_ID": "2c58e062a965442db3a8cd03e272a73b",
+    "DISCORD_GUILD_ID": "1555060669441646643",
+    "DISCORD_USER_ID": "631786733511376916"
+  },
+  "secrets_store_secrets": [
+    {
+      "binding": "SPOTIFY_CLIENT_SECRET",
+      "store_id": "7c897bff6f914ec5a61a08ab2e5cdb2b",
+      "secret_name": "SPOTIFY_CLIENT_SECRET"
+    },
+    {
+      "binding": "SPOTIFY_REFRESH_TOKEN",
+      "store_id": "7c897bff6f914ec5a61a08ab2e5cdb2b",
+      "secret_name": "SPOTIFY_REFRESH_TOKEN"
+    },
+    {
+      "binding": "WAKATIME_API_KEY",
+      "store_id": "7c897bff6f914ec5a61a08ab2e5cdb2b",
+      "secret_name": "WAKATIME_API_KEY"
+    },
+    {
+      "binding": "DISCORD_BOT_TOKEN",
+      "store_id": "7c897bff6f914ec5a61a08ab2e5cdb2b",
+      "secret_name": "DISCORD_BOT_TOKEN"
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "* * * * *"
+    ]
+  },
+  "ai": {
+    "binding": "AI",
+    "remote": true
+  },
+  "version_metadata": {
+    "binding": "VERSION"
+  },
+  "ratelimits": [
+    {
+      "name": "SEARCH_INFERENCE_LIMIT",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 30,
+        "period": 60
+      }
+    }
+  ],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/search",
+      "/api/now",
+      "/api/likes/*"
+    ]
   },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "uvu1-me",
-      "database_id": "a237a825-47ba-4691-9304-23298b2a479d",
-    },
+      "database_id": "a237a825-47ba-4691-9304-23298b2a479d"
+    }
   ],
+  "env": {
+    "preview": {
+      "name": "uvu1-me-renewal-preview",
+      "workers_dev": true,
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "uvu1-me-renewal-preview",
+          "database_id": "b9725c1a-ac7a-4557-b5da-f46575a8559c"
+        }
+      ],
+      "ai": {
+        "binding": "AI",
+        "remote": true
+      },
+      "secrets_store_secrets": [
+        {
+          "binding": "SPOTIFY_CLIENT_SECRET",
+          "store_id": "7c897bff6f914ec5a61a08ab2e5cdb2b",
+          "secret_name": "SPOTIFY_CLIENT_SECRET"
+        },
+        {
+          "binding": "SPOTIFY_REFRESH_TOKEN",
+          "store_id": "7c897bff6f914ec5a61a08ab2e5cdb2b",
+          "secret_name": "SPOTIFY_REFRESH_TOKEN"
+        },
+        {
+          "binding": "WAKATIME_API_KEY",
+          "store_id": "7c897bff6f914ec5a61a08ab2e5cdb2b",
+          "secret_name": "WAKATIME_API_KEY"
+        },
+        {
+          "binding": "DISCORD_BOT_TOKEN",
+          "store_id": "7c897bff6f914ec5a61a08ab2e5cdb2b",
+          "secret_name": "DISCORD_BOT_TOKEN"
+        }
+      ],
+      "version_metadata": {
+        "binding": "VERSION"
+      },
+      "vars": {
+        "SPOTIFY_CLIENT_ID": "2c58e062a965442db3a8cd03e272a73b",
+        "DISCORD_GUILD_ID": "1555060669441646643",
+        "DISCORD_USER_ID": "631786733511376916"
+      },
+      "ratelimits": [
+        {
+          "name": "SEARCH_INFERENCE_LIMIT",
+          "namespace_id": "1002",
+          "simple": {
+            "limit": 30,
+            "period": 60
+          }
+        }
+      ]
+    }
+  }
 }

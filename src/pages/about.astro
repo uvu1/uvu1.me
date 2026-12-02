@@ -1,0 +1,123 @@
+---
+import { Image } from 'astro:assets';
+import Page from '../layouts/Page.astro';
+import ProfileName from '../components/ProfileName.astro';
+import LogoBackdrop from '../components/LogoBackdrop.astro';
+import icon from '../../icon.jpg';
+const profile = [
+  ['どんなひと？', '一般通過パソコンオタクです。'],
+  ['つくるもの', 'OSから雲の上まで。手の届く範囲ならなんでも'],
+  ['好きなもの', 'CLIと', 'セキュリティ', '/about/rain-log/'],
+  ['ゲーム', 'VALORANT'],
+];
+---
+<Page title="About | uvu1.me">
+  <article id="top" class="about">
+    <div class="masthead">
+      <LogoBackdrop />
+      <div class="identity">
+        <div data-enter="left">
+          <p class="site-name">uvu1.me / About</p>
+          <h1><ProfileName /></h1>
+          <p>記号です。</p>
+        </div>
+        <Image src={icon} width={192} format="webp" alt="" class="portrait" data-enter="right" />
+      </div>
+    </div>
+    <div class="body">
+      <section id="now">
+        <h2>Now</h2>
+        <dl class="now-grid">
+          {['Discord', 'Spotify', 'WakaTime'].map(name => (
+            <div><dt>{name}</dt><dd data-activity={name.toLowerCase()}>読み込み中…</dd></div>
+          ))}
+        </dl>
+      </section>
+      <section data-enter="bottom">
+        <h2>Profile</h2>
+        <dl class="profile-fields">
+          {profile.map(([label, value, linkText, href]) => <div><dt>{label}</dt><dd>{value}{href && <a href={href}>{linkText}</a>}</dd></div>)}
+        </dl>
+      </section>
+      <section data-enter="bottom">
+        <h2>Activities</h2>
+        <ul class="activities">
+          <li><strong>ESCL</strong> <span>Developer</span> <span>2023-2024</span></li>
+          <li><strong>KuronekoServer</strong><span>CO-Owner</span></li>
+          <li><strong>seccamp '26 B</strong></li>
+        </ul>
+      </section>
+      <section data-enter="bottom">
+        <h2>Skills</h2>
+        <ul class="skills">{['Rust', 'Python', 'C++', 'TypeScript', 'After Effects', 'Blender', 'Kubernetes', 'Linux'].map(skill => <li>{skill}</li>)}</ul>
+      </section>
+    </div>
+  </article>
+</Page>
+<script>
+  import { onPageElement } from '../scripts/onPageElement';
+  onPageElement('#now', (section, signal) => {
+    async function update() {
+      try {
+        const response = await fetch('/api/now', { signal });
+        if (!response.ok) throw new Error('Activity unavailable');
+        const data = await response.json();
+        for (const field of section.querySelectorAll<HTMLElement>('[data-activity]')) {
+          const item = data[field.dataset.activity!];
+          field.textContent = item?.text ?? '現在取得できません。';
+          if (item?.trackId) {
+            const link = document.createElement('a');
+            link.href = 'https://open.spotify.com/track/' + encodeURIComponent(item.trackId);
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = item.text;
+            field.replaceChildren(link);
+          }
+          if (field.dataset.activity === 'discord' && item?.checkedAt) {
+            const date = new Date(item.checkedAt);
+            const time = document.createElement('time');
+            time.dateTime = item.checkedAt;
+            time.textContent = date.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ' 時点';
+            field.append(time);
+          }
+        }
+      } catch {
+        if (!signal.aborted) section.querySelectorAll('dd').forEach(field => { field.textContent = '現在取得できません。'; });
+      }
+      if (!signal.aborted) timer = window.setTimeout(update, 60000);
+    }
+    let timer = 0;
+    signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
+    update();
+  });
+</script>
+<style>
+  .masthead { position: relative; isolation: isolate; overflow: hidden; border-bottom: 1px solid var(--rule); }
+  .body, .identity { width: min(54rem, calc(100% - 2 * var(--page-gutter))); margin-inline: auto; }
+  .body { margin-bottom: clamp(36px, 6vw, 80px); }
+  .identity { padding-block: clamp(36px, 7vw, 78px); }
+  .identity { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .site-name { margin: 0 0 6px; color: var(--muted); font-weight: 500; }
+  h1 { margin: 0; font: 700 clamp(23px, 6.7vw, 64px)/1.12 "Space Grotesk", var(--sans); letter-spacing: -.075em; }
+  .portrait { width: clamp(54px, 12vw, 88px); height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 50%; border: 1px solid var(--rule); box-shadow: var(--shadow-rest); }
+  section { border-top: 1px solid var(--rule); padding-block: 24px; }
+  h2 { font-size: clamp(26px, 4vw, 36px); margin: 0 0 12px; letter-spacing: -.05em; }
+  ul, dl { padding: 0; margin: 0; list-style: none; }
+  .activities, dl { display: grid; gap: 8px 20px; }
+  .activities li, .skills { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline; }
+  .activities span { color: var(--muted); }
+  .skills li { border: 1px solid var(--rule); border-radius: 999px; padding: 4px 12px; }
+  #now { border-top: 0; }
+  .now-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .now-grid div { border-left: 2px solid var(--accent-soft); padding-left: 12px; }
+  .now-grid dt, .profile-fields dt { color: var(--muted); font-size: .9em; }
+  .now-grid time, dd :global(time) { display: block; font-size: .8em; color: var(--muted); }
+  .profile-fields div { display: grid; grid-template-columns: 8em 1fr; padding-block: 5px; }
+  @media (max-width: 600px) {
+    .now-grid { grid-template-columns: 1fr; gap: 16px; }
+    .profile-fields div { grid-template-columns: 6em 1fr; }
+  }
+  dt { font-weight: 700; }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  dd :global(a) { color: var(--accent); }
+</style>

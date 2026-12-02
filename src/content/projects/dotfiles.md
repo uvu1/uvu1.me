@@ -8,5 +8,5 @@ stack:
   - neovim
   - linux
 repo: 'https://github.com/uvu1/dotfiles'
-featured: false
+topRepoOrder: 1
 ---

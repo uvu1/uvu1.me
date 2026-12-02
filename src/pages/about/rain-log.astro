@@ -1,0 +1,123 @@
+---
+import packet from '../../assets/ctf/rain-packet.txt?raw';
+import Page from '../../layouts/Page.astro';
+
+const message = 'petr1ch0r';
+const log = Array.from(message, (letter, row) => {
+  const bits = letter.charCodeAt(0).toString(2).padStart(8, '0');
+  return [...bits].map((bit, col) => {
+    const reading = (row * 13 + col * 7) % 19 * 2 + Number(bit);
+    return String(reading).padStart(2, '0');
+  }).join(' ');
+}).join('\n');
+---
+<Page title="雨量計のログ | uvu1.me">
+  <article id="top" class="puzzle">
+    <a href="/about/">← About</a>
+    <h1>雨量計のログ</h1>
+    <p>屋上の雨量計から、8回分の観測値が1行ずつ届いた。整備メモには「偶数なら消灯、奇数なら点灯」とある。ランプに隠された言葉を読み取ろう。</p>
+    <pre aria-label="雨量計の観測値"><code>{log}</code></pre>
+    <details><summary>ヒントを見る</summary><p>消灯を0、点灯を1として、左から8ビットを読む。1行がASCIIの1文字に対応する。</p></details>
+    <section hidden id="receiver">
+      <h2 tabindex="-1"></h2>
+      <p></p>
+      <form id="calibrate">
+        <label for="test-message">校正用の通信文（半角英数字・記号・空白、1〜32文字）</label>
+        <input id="test-message" required maxlength="32" pattern="[ -~]+" autocomplete="off" autocapitalize="none" spellcheck="false" />
+        <button>試験送信</button>
+      </form>
+      <pre id="test-log" role="log" aria-label="校正試験の履歴" hidden></pre>
+      <pre><code></code></pre>
+      <details><summary>整備票を開く</summary><p></p></details>
+    </section>
+    <form id="rain-flag" data-packet={packet.trim()}>
+      <label for="flag">フラグ</label>
+      <input id="flag" required maxlength="80" placeholder="uvu1{読み取った言葉}" autocomplete="off" autocapitalize="none" spellcheck="false" />
+      <button>判定する</button>
+      <output role="status"></output>
+    </form>
+  </article>
+</Page>
+<script>
+  import { onPageElement } from '../../scripts/onPageElement';
+  onPageElement<HTMLFormElement>('#rain-flag', (form, signal) => {
+    const input = form.querySelector('input')!;
+    const result = form.querySelector('output')!;
+    const receiver = document.querySelector<HTMLElement>('#receiver')!;
+    let nextDigest: string | undefined;
+    let revision = 0;
+    input.addEventListener('input', () => { revision++; result.textContent = ''; }, { signal });
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const attempt = ++revision;
+      const current = () => !signal.aborted && revision === attempt;
+      const flag = input.value.trim();
+      if (!crypto.subtle) {
+        result.textContent = '判定にはHTTPSまたはlocalhostで開いてください。';
+        return;
+      }
+      try {
+        const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(flag));
+        if (!current()) return;
+        if (nextDigest) {
+          const hash = Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
+          result.textContent = hash === nextDigest ? '正解！ 欠けた通信文を復元しました。' : '不正解。整備票と照合してみよう。';
+          return;
+        }
+        const key = await crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['decrypt']);
+        const sealed = Uint8Array.from(atob(form.dataset.packet!), c => c.charCodeAt(0));
+        const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: sealed.subarray(0, 12) }, key, sealed.subarray(12));
+        if (!current()) return;
+        const data = JSON.parse(new TextDecoder().decode(plaintext));
+        const heading = receiver.querySelector('h2')!;
+        heading.textContent = data.title;
+        receiver.querySelector('p')!.textContent = data.brief;
+        receiver.querySelector('code')!.textContent = data.log;
+        receiver.querySelector('details p')!.textContent = data.hint;
+        const calibration = receiver.querySelector<HTMLFormElement>('#calibrate')!;
+        const testInput = calibration.querySelector('input')!;
+        const history = receiver.querySelector<HTMLElement>('#test-log')!;
+        const hex = (byte: number) => byte.toString(16).toUpperCase().padStart(2, '0');
+        calibration.addEventListener('submit', event => {
+          event.preventDefault();
+          const message = testInput.value;
+          let previous = data.seed;
+          const tags: string[] = [];
+          const readings: string[] = [];
+          for (let i = 0; i < message.length; i++) {
+            const byte = message.charCodeAt(i);
+            tags.push(hex(i ^ (i >> 1)));
+            readings.push(hex(byte ^ previous));
+            previous = byte;
+          }
+          history.hidden = false;
+          const entry = `TX    ${JSON.stringify(message)}\nTAG   ${tags.join(' ')}\nDATA  ${readings.join(' ')}`;
+          history.append(document.createTextNode((history.hasChildNodes() ? '\n\n' : '') + entry));
+          history.scrollTop = history.scrollHeight;
+        }, { signal });
+        nextDigest = data.digest;
+        receiver.hidden = false;
+        input.value = '';
+        form.querySelector('label')!.textContent = '復元したフラグ';
+        input.placeholder = 'uvu1{通信文}';
+        result.textContent = '正解！ 予備の受信ログを復号しました。';
+        heading.focus();
+      } catch {
+        if (current()) result.textContent = '不正解。ビットの並びとフラグの形式を確認してみよう。';
+      }
+    }, { signal });
+  });
+</script>
+<style>
+  .puzzle { max-width: 40rem; margin: clamp(32px, 6vw, 76px) auto; padding-inline: var(--page-gutter); }
+  h1 { font-size: clamp(32px, 5vw, 54px); margin: 20px 0 12px; }
+  p { line-height: 1.8; }
+  pre { overflow-x: auto; padding: 16px 20px; border-left: 3px solid var(--accent-soft); background: var(--reader-bg); line-height: 1.6; }
+  summary, button { cursor: pointer; }
+  #test-log { max-height: 18rem; }
+  form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+  label, output { flex-basis: 100%; }
+  input, button { color: var(--ink); background: var(--reader-bg); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 12px; font: inherit; }
+  input { min-width: 0; flex: 1 1 14rem; }
+  button { font-weight: 700; }
+</style>

@@ -1,0 +1,65 @@
+---
+import Neovim from '../assets/tech/neovim.svg';
+import Kubernetes from '../assets/tech/kubernetes.svg';
+import CPlusPlus from '../assets/tech/cplusplus.svg';
+import Rust from '../assets/tech/rust.svg';
+import NixOS from '../assets/tech/nixos.svg';
+import Cloudflare from '../assets/tech/cloudflare.svg';
+import ArchLinux from '../assets/tech/archlinux.svg';
+
+const logos = [Neovim, Kubernetes, CPlusPlus, Rust, NixOS, Cloudflare, ArchLinux];
+const spacing = 122;
+const rowHeight = 94;
+const tileWidth = logos.length * spacing;
+const rows = [0, 1, 2, 3];
+---
+<div class="logo-sky" aria-hidden="true" style={`--tile-width: ${tileWidth}px`}>
+  <svg class="sky-pattern" width="100%" height="100%" focusable="false">
+    <defs>
+      {logos.map((Logo, i) => <g id={`about-logo-${i}`}><Logo width="32" height="32" /></g>)}
+      {rows.map(row => (
+        <pattern id={`about-logo-row-${row}`} width={tileWidth} height={rows.length * rowHeight} patternUnits="userSpaceOnUse">
+          {logos.map((_, col) => {
+            const step = col * 13 + row * 17;
+            const x = spacing * col + (row % 2 ? 70 : 22) + 10 * Math.sin(step);
+            const y = rowHeight * row + 23 + 12 * Math.cos(step);
+            return (
+              <g transform={`translate(${x} ${y})`}>
+                <use class="logo" href={`#about-logo-${(col + row * 3) % logos.length}`}
+                  style={`--phase: -${step % 9}s; --lift: ${7 + step % 5}px`} />
+              </g>
+            );
+          })}
+        </pattern>
+      ))}
+    </defs>
+    {rows.map(row => (
+      <rect class:list={['stream', { reverse: row % 2 === 1 }]} width="100%" height="100%" fill={`url(#about-logo-row-${row})`} />
+    ))}
+  </svg>
+</div>
+<style>
+  .logo-sky {
+    position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+    background: linear-gradient(110deg, #e1f3f9, #c6e8f7);
+    color: #568bad; opacity: .7;
+  }
+  :global(:root[data-theme="dark"]) .logo-sky {
+    background: linear-gradient(110deg, #182531, #243748); color: #8dbdd2;
+  }
+  .sky-pattern { width: calc(100% + var(--tile-width)); fill: currentColor; opacity: .38; }
+  @media (prefers-reduced-motion: no-preference) {
+    .stream { animation: sky-drift 52s linear infinite reverse; }
+    .stream.reverse { animation-direction: normal; animation-duration: 46s; }
+    .logo {
+      transform-box: fill-box; transform-origin: center;
+      animation: sky-bob 9s ease-in-out var(--phase) infinite, sky-tilt 11s ease-in-out var(--phase) infinite alternate;
+    }
+    @keyframes sky-bob {
+      0%, 100% { translate: 0 calc(-1 * var(--lift)); }
+      50% { translate: 0 var(--lift); }
+    }
+    @keyframes sky-tilt { from { rotate: -9deg; } to { rotate: 9deg; } }
+    @keyframes sky-drift { to { transform: translateX(calc(-1 * var(--tile-width))); } }
+  }
+</style>

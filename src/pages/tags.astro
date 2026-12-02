@@ -1,0 +1,21 @@
+---
+import TagLink from '../components/TagLink.astro';
+import Page from '../layouts/Page.astro';
+import { getCollection } from 'astro:content';
+const articles = await getCollection('articles', ({ data }) => !data.draft);
+const counts = new Map<string, number>();
+for (const { data } of articles) {
+  for (const tag of new Set(data.tags)) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+}
+const tags = [...counts].sort(([a], [b]) => a.localeCompare(b, 'ja'));
+---
+<Page title="Tags | uvu1.me">
+  <section id="top" class="directory">
+    <div class="section-title" data-enter="left"><h1>Tags</h1></div>
+    <ul>{tags.map(([tag, count]) => <li><TagLink tag={tag} count={count} /></li>)}</ul>
+    {!tags.length && <p>タグはまだありません。</p>}
+  </section>
+</Page>
+<style>
+  ul { display: flex; flex-wrap: wrap; gap: 10px; }
+</style>

@@ -1,0 +1,11 @@
+name: Setup site
+description: Install pinned Bun and Wrangler and restore locked dependencies.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v5
+      with:
+        node-version: 24
+    - uses: jdx/mise-action@v3
+    - shell: bash
+      run: mise exec -- bun install --frozen-lockfile

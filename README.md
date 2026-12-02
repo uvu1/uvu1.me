@@ -1,83 +1,46 @@
-# uvu1.me v2
+# uvu1.me
 
-`uvu1.me` の個人サイトです。記事、タグ、プロジェクト一覧、RSS、サイトマップ、記事サムネイルを生成して Cloudflare Workers にデプロイします。
+Astroで個人サイトと配信用の静的ファイルを生成し、Cloudflare Workerで検索、拍手、近況を提供します。
 
-## Stack
+## 開発
 
-- TanStack Start / TanStack Router
-- React
-- TypeScript
-- Tailwind CSS
-- Cloudflare Workers / D1
-- Bun
-
-## Setup
-
-```bash
-bun install
+```sh
+git submodule update --init --recursive
+mise install
+mise exec -- bun install --frozen-lockfile
+mise exec -- bun run dev
 ```
 
-## Development
+公開記事は `uvu1/articles` の `<slug>/index.md` が原稿です。サイトのCIは固定したgitlinkでビルドします。公開ワークフローはmainの変更、手動実行、articles-updated通知を受けて記事mainを同期します。
 
-```bash
-bun run dev
+```sh
+mise exec -- bun run ci
+mise exec -- wrangler deploy --dry-run
 ```
 
-`dev` は記事、プロジェクト、RSS、サイトマップ、robots.txt を生成してから Vite dev server を起動します。
+開発時にAPIも使う場合はビルド後、ローカルD1にマイグレーションを適用してWranglerを起動します。Astro devは /api を 127.0.0.1:8787 へ転送します。
 
-## Build
+## 記事サムネイルと作品画像
 
-```bash
-bun run build
+公開記事から1200×630のPNGをビルド時に生成します。タイトル・公開日・タグを日本語フォントで描画し、記事IDから配色と波紋の位置を決めます。記事一覧・RSS・SNSカードは同じ画像を参照します。記事を追加する際の画像作成作業は不要です。
+
+Top Repo は作品原稿の `topRepoOrder` の昇順に表示し、画像は `public/projects/<作品ID>.webp` から読み込みます。その他の作品は画像不要で、既存の掲載順に並びます。
+
+## プレビューと本番切替
+
+別名Worker `uvu1-me-renewal-preview` は専用D1と独立した `LIKE_COOKIE_SECRET` を使います。AIと3サービスのSecrets StoreバインディングはWranglerに定義しています。プレビューはビルド時にrobots.txtとX-Robots-Tagを付けて索引登録を抑制します。
+
+```sh
+mise exec -- bun run preview:build
+mise exec -- wrangler deploy --env preview --dry-run
+mise exec -- wrangler d1 migrations apply DB --env preview --remote
+mise exec -- wrangler deploy --env preview
 ```
 
-## Test
+本番切替は次の順序で行います。
 
-```bash
-bun run test
-bun run test:run
-```
-
-## Quality Checks
-
-```bash
-bun run lint
-bun run check
-```
-
-## Content Generation
-
-```bash
-bun run generate:contents
-```
-
-個別に実行する場合:
-
-```bash
-bun run generate:thumbs
-bun run generate:projects
-bun run generate:rss
-bun run generate:sitemap
-bun run generate:robots
-```
-
-生成対象:
-
-- `src/generated/articles.ts`
-- `src/generated/projects.ts`
-- `public/article-thumbs/*`
-- `public/rss.xml`
-- `public/sitemap.xml`
-- `public/robots.txt`
-
-## Content
-
-記事は `src/content/articles`、プロジェクトは `src/content/projects` に Markdown で配置します。
-
-## Deploy
-
-```bash
-bun run deploy
-```
-
-Cloudflare Workers の設定は `wrangler.jsonc` を参照します。D1 の likes API は `migrations/01_likes.sql` の schema を使用します。
+1. 公開済みの記事コミットをサイトのgitlinkに記録する。新版UIの別作業ブランチを統合する。
+2. プレビューでTop Repoの画像と全作品のリンク、RSS、記事のSNS画像、共有拍手の加算・取消、意味検索、Nowの取得時刻の進行を確認する。
+3. 切替直前に `mise exec -- wrangler deployments list --name uvu1-me` と `mise exec -- wrangler d1 time-travel info DB` で、旧版のVersion IDとD1の復元点を記録する。GitHubのproduction環境の承認者・Cloudflareの既存権限も確認する。
+4. 本番では既存D1の拍手・クライアント・レート制限テーブル、署名済みCookieの形式と `LIKE_COOKIE_SECRET` を維持する。新しく追加するテーブルは `now_snapshots` のみ。CIに通ったmainを既存のDeployワークフローで公開する。
+5. 本番URLで表示・API・Cron更新を再確認する。障害時はDeployワークフローの後続実行を止め、記録したVersion IDを指定して `mise exec -- wrangler rollback <VERSION_ID> --name uvu1-me` を実行する。旧版は追加の近況テーブルを参照しない。D1の復元は切替後の拍手も巻き戻すため、データ破損を確認した場合だけ別途判断する。
