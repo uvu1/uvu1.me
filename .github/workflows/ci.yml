@@ -1,6 +1,9 @@
 name: CI
 on:
   workflow_call:
+    secrets:
+      articles_read_token:
+        required: true
 permissions:
   contents: read
 jobs:
@@ -9,6 +12,16 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          submodules: recursive
+          persist-credentials: false
+      - id: articles
+        name: Read pinned article revision
+        run: echo "revision=$(git rev-parse HEAD:src/content/articles)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v6
+        with:
+          repository: uvu1/articles
+          ref: ${{ steps.articles.outputs.revision }}
+          token: ${{ secrets.articles_read_token }}
+          path: src/content/articles
+          persist-credentials: false
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/check-worker
