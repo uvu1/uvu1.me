@@ -16,7 +16,15 @@ jobs:
       - uses: actions/checkout@v6
         if: github.event_name == 'repository_dispatch'
         with:
-          submodules: recursive
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        if: github.event_name == 'repository_dispatch'
+        with:
+          repository: uvu1/articles
+          ref: main
+          token: ${{ secrets.ARTICLES_READ_TOKEN }}
+          path: src/content/articles
+          persist-credentials: false
       - name: Check publication event
         id: plan
         env:
@@ -24,7 +32,6 @@ jobs:
           DISPATCH_EVENT: ${{ github.event.action }}
         run: |
           if [[ "$EVENT_NAME" == repository_dispatch ]]; then
-            git submodule update --remote src/content/articles
             expected=$(jq -er .articleUpdateEvent src/content/articles/publication.json)
             [[ "$DISPATCH_EVENT" == "$expected" ]] || exit 0
           fi
@@ -41,9 +48,14 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: main
-          submodules: recursive
-      - name: Sync the latest published articles
-        run: git submodule update --remote src/content/articles
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: uvu1/articles
+          ref: main
+          token: ${{ secrets.ARTICLES_READ_TOKEN }}
+          path: src/content/articles
+          persist-credentials: false
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/check-worker
       - name: Publish to the existing Worker

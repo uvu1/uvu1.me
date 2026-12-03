@@ -8,3 +8,5 @@ permissions:
 jobs:
   check:
     uses: ./.github/workflows/ci.yml
+    secrets:
+      articles_read_token: ${{ secrets.ARTICLES_READ_TOKEN }}
