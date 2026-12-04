@@ -1,4 +1,7 @@
 ---
+import Search from '@lucide/astro/icons/search';
+import Moon from '@lucide/astro/icons/moon';
+import Menu from '@lucide/astro/icons/menu';
 import IconButton from '../components/IconButton.astro';
 import '../style.css';
 import ArticleSearch from '../components/ArticleSearch.astro';
@@ -29,9 +32,9 @@ const imageUrl = new URL(image, Astro.site);
 <body><header transition:persist="site-header" transition:animate="none"><BrandLink />
 <nav aria-label="ナビゲーション">{navigation.map(({ label, href }) => <a href={href}>{label}</a>)}</nav>
 <div class="header-tools flex items-center gap-1">
-  <IconButton href={routes.search} aria-haspopup="dialog" aria-controls="search-dialog" aria-keyshortcuts="Control+K Meta+K" label="記事を検索" title="記事を検索 (Ctrl+K / ⌘K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></IconButton>
-  <IconButton id="theme-toggle" label="ダークモード" title="ダークモード切替"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14a8.8 8.8 0 0 1-10.6-10.5A9 9 0 1 0 20.5 14Z"/></svg></IconButton>
-  <IconButton id="menu-toggle" label="メニューを開く" aria-haspopup="dialog" aria-controls="site-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></IconButton>
+  <IconButton href={routes.search} aria-haspopup="dialog" aria-controls="search-dialog" aria-keyshortcuts="Control+K Meta+K" label="記事を検索" title="記事を検索 (Ctrl+K / ⌘K)"><Search aria-hidden="true" /></IconButton>
+  <IconButton id="theme-toggle" label="ダークモード" title="ダークモード切替"><Moon aria-hidden="true" /></IconButton>
+  <IconButton id="menu-toggle" label="メニューを開く" aria-haspopup="dialog" aria-controls="site-menu"><Menu aria-hidden="true" /></IconButton>
 </div></header>
 <dialog id="site-menu" aria-label="サイトメニュー">
   <DialogClose label="メニューを閉じる" autofocus />

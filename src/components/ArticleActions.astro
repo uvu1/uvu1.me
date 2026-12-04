@@ -1,4 +1,6 @@
 ---
+import Heart from '@lucide/astro/icons/heart';
+import Copy from '@lucide/astro/icons/copy';
 import IconButton from './IconButton.astro';
 import ActionFeedback from './ActionFeedback.astro';
 import { articleShareUrl } from '../lib/site.js';
@@ -11,9 +13,7 @@ const articleURL = articleShareUrl(slug);
     <div class="like-group">
       <ActionFeedback rail={rail} alignStart>
         <IconButton class="clap" disabled label="いいねする" aria-describedby={countId}>
-          <svg class="heart" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-          </svg>
+          <Heart class="heart" aria-hidden="true" />
         </IconButton>
       </ActionFeedback>
       <small id={countId} class="count">—</small>
@@ -25,7 +25,7 @@ const articleURL = articleShareUrl(slug);
       href={'https://b.hatena.ne.jp/entry/panel/?url=' + encodeURIComponent(articleURL)}>B!</IconButton>
     <ActionFeedback rail={rail}>
       <IconButton class="copy" label="リンクをコピー">
-        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
+        <Copy size={19} stroke-width={1.6} aria-hidden="true" />
       </IconButton>
     </ActionFeedback>
 </div>

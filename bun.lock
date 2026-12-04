@@ -11,9 +11,11 @@
         "@fontsource/noto-sans-jp": "5.3.1",
         "@fontsource/space-grotesk": "5.3.0",
         "@fontsource/zen-kaku-gothic-new": "5.3.1",
+        "@lucide/astro": "1.87.0",
         "@tailwindcss/vite": "4.3.5",
         "astro": "7.4.13",
         "basecoat-css": "1.3.0",
+        "cookie": "2.0.2",
         "sharp": "0.35.6",
         "tailwindcss": "4.3.5",
         "three": "^0.185.0",
@@ -172,6 +174,8 @@
     "@jridgewell/sourcemap-codec": ["@jridgewell/sourcemap-codec@1.6.0", "https://npm.flatt.tech/@jridgewell/sourcemap-codec/-/sourcemap-codec-1.6.0.tgz", {}, "sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw=="],
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "https://npm.flatt.tech/@jridgewell/trace-mapping/-/trace-mapping-0.3.31.tgz", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
+
+    "@lucide/astro": ["@lucide/astro@1.87.0", "https://npm.flatt.tech/@lucide/astro/-/astro-1.87.0.tgz", { "peerDependencies": { "astro": "^4 || ^5 || ^6 || ^7" } }, "sha512-taiw3ZL5uugYLcjlv112ei+bJ8h7NHJf5A0gR8x9j5i06Ts8so1DoTCGpWbsLIps5w9bM+WSKLjHudTYmGzzPw=="],
 
     "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.2.7", "https://npm.flatt.tech/@napi-rs/wasm-runtime/-/wasm-runtime-1.2.7.tgz", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3" } }, "sha512-zJccwplOAbgfZju95IUHazLnx9RAPtPN2YGJXI6UbrgeaR9QfPjGrQL6ERkSAtnVCA4Q+83ApGyaX5zdpCaKkQ=="],
 

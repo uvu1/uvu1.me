@@ -1,11 +1,14 @@
 ---
+import Check from '@lucide/astro/icons/check';
+import ExclamationMark from '@lucide/astro/icons/exclamation-mark';
 interface Props { rail?: boolean; alignStart?: boolean }
 const { rail, alignStart } = Astro.props;
 ---
 <div class:list={['feedback-anchor', { 'rail-feedback': rail, 'align-start': alignStart }]} data-action-feedback>
   <slot />
   <output class="feedback" aria-live="polite">
-    <svg viewBox="0 0 16 16" aria-hidden="true"><path class="check" d="m4 8 2.5 2.5L12 5"/><path class="error" d="M8 4v4m0 3v1"/></svg>
+    <Check class="check" aria-hidden="true" />
+    <ExclamationMark class="error" aria-hidden="true" />
     <span></span>
   </output>
 </div>

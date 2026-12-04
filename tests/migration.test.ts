@@ -1,4 +1,6 @@
 import { describe, test, expect, beforeEach } from 'bun:test';
+import { createHmac } from 'node:crypto';
+import { getOrCreateLikeClientId } from '../src/lib/cookie';
 import { Database } from 'bun:sqlite';
 import { readdirSync, readFileSync } from 'node:fs';
 import { likes } from '../worker/likes';
@@ -23,6 +25,19 @@ const index = { fetch: () => Response.json([{ id: 'demo' }]) };
 describe('migration', () => {
   let DB: ReturnType<typeof database>;
   beforeEach(() => { DB = database(); });
+  test('accepts a previously signed like cookie and preserves duplicate handling', async () => {
+    const secret = 'unit-test-only';
+    const id = crypto.randomUUID();
+    const signature = createHmac('sha256', secret).update(id).digest('base64url');
+    const name = 'uvu1_client_id';
+    const cookie = `${name}=old; ${name}=${id}.${signature}; ${name}=%ZZ`;
+    const client = (value: string) => getOrCreateLikeClientId(new Request(url, { headers: { Cookie: value } }), secret);
+    expect(await client(cookie)).toEqual({ clientId: id });
+    const replacement = await client(cookie + '; ' + name + '=' + crypto.randomUUID() + '.' + signature);
+    expect(replacement.clientId).not.toBe(id);
+    const attributes = replacement.setCookie!.split('; ').slice(1).sort();
+    expect(attributes).toEqual(['HttpOnly', 'Max-Age=31536000', 'Path=/', 'SameSite=Lax', 'Secure']);
+  });
   test('preserves old totals and counts each signed client once across retries', async () => {
     const env = { DB, ASSETS: index, LIKE_COOKIE_SECRET: 'unit-test-only' };
     DB.prepare('INSERT INTO article_likes(slug,count) VALUES (?,?)').bind('demo', 23).run();
