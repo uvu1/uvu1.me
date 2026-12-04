@@ -4,6 +4,7 @@ import Moon from '@lucide/astro/icons/moon';
 import Menu from '@lucide/astro/icons/menu';
 import IconButton from '../components/IconButton.astro';
 import '../style.css';
+import themeInit from '../scripts/theme-init.js?raw';
 import ArticleSearch from '../components/ArticleSearch.astro';
 import DialogClose from '../components/DialogClose.astro';
 import SocialLinks from '../components/SocialLinks.astro';
@@ -28,7 +29,7 @@ const imageUrl = new URL(image, Astro.site);
 <link rel="icon" href="/favicons/favicon-32.png"/><meta name="description" content={description}/>
 <meta property="og:type" content={type}/><meta property="og:site_name" content={shareName}/><meta property="og:title" content={shareTitle}/><meta property="og:description" content={description}/>
 <meta property="og:url" content={canonical.href}/><meta property="og:image" content={imageUrl.href}/>
-<meta name="twitter:title" content={shareTitle}/><meta name="twitter:description" content={description}/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:image" content={imageUrl.href}/><script is:inline src="/theme-init.js"></script><ClientRouter fallback="swap" /></head>
+<meta name="twitter:title" content={shareTitle}/><meta name="twitter:description" content={description}/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:image" content={imageUrl.href}/><script is:inline set:html={themeInit}></script><ClientRouter fallback="swap" /></head>
 <body><header transition:persist="site-header" transition:animate="none"><BrandLink />
 <nav aria-label="ナビゲーション">{navigation.map(({ label, href }) => <a href={href}>{label}</a>)}</nav>
 <div class="header-tools flex items-center gap-1">
@@ -154,8 +155,9 @@ const imageUrl = new URL(image, Astro.site);
     syncThemeButton();
   });
   let isHome = false;
+  let headerHeight = 0;
   function updateHeader() {
-    header.classList.toggle('is-scrolled', isHome && window.scrollY >= header.offsetHeight);
+    header.classList.toggle('is-scrolled', isHome && headerHeight > 0 && window.scrollY >= headerHeight);
   }
   function syncPage() {
     syncThemeButton();
@@ -164,5 +166,8 @@ const imageUrl = new URL(image, Astro.site);
   }
   document.addEventListener('astro:page-load', syncPage);
   window.addEventListener('scroll', updateHeader, { passive: true });
-  new ResizeObserver(updateHeader).observe(header);
+  new ResizeObserver(([entry]) => {
+    headerHeight = entry.borderBoxSize[0].blockSize;
+    updateHeader();
+  }).observe(header);
 </script>

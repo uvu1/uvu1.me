@@ -80,21 +80,19 @@ onPageElement('main', (main, signal) => {
     element.style.setProperty('--enter-index', String(Math.min(index, 4)));
     element.classList.add('entering');
   }
+  const initial = new WeakSet<Element>();
   const observer = new IntersectionObserver(entries => {
     let index = 0;
     for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
+      const first = !initial.has(entry.target);
+      initial.add(entry.target);
+      if (!entry.isIntersecting && !(first && entry.boundingClientRect.bottom <= 0)) continue;
       observer.unobserve(entry.target);
-      enter(entry.target as HTMLElement, index++);
+      if (entry.isIntersecting && !(first && returning)) enter(entry.target as HTMLElement, index++);
     }
   });
   disconnectOnAbort(observer, signal);
-  let index = 0;
   for (const element of main.querySelectorAll<HTMLElement>('[data-enter]')) {
-    if (element.matches(sharedArticle)) continue;
-    const { top, bottom } = element.getBoundingClientRect();
-    if (bottom <= 0) continue;
-    if (top >= innerHeight) observer.observe(element);
-    else if (!returning) enter(element, index++);
+    if (!element.matches(sharedArticle)) observer.observe(element);
   }
 });

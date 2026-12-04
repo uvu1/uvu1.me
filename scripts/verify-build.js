@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -11,7 +12,14 @@ const read = path => readFile(join('dist', path), 'utf8');
 const wrangler = JSON.parse(await readFile('wrangler.jsonc', 'utf8'));
 assert.deepEqual(wrangler.assets.run_worker_first, [apiPrefix + '*'], 'Worker API route prefix');
 const headerRules = (await read(assetHeadersPath)).split('\n').map(line => line.trim());
-for (const [name, value] of Object.entries(securityHeaders)) assert(headerRules.includes(`${name}: ${value}`), name);
+const home = await read('index.html');
+const bootstrap = home.match(/<script>([^<]*localStorage[^<]*)<\/script>/)?.[1];
+assert(bootstrap, 'Inline theme bootstrap');
+const hash = createHash('sha256').update(bootstrap).digest('base64');
+for (const [name, value] of Object.entries(securityHeaders)) {
+  const expected = value.replace("script-src 'self'", `script-src 'self' 'sha256-${hash}'`);
+  assert(headerRules.includes(`${name}: ${expected}`), name);
+}
 for (const [name, value] of Object.entries(indexingDisabled)) {
   assert.equal(headerRules.includes(`${name}: ${value}`), isPreviewBuild());
 }
