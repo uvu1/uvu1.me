@@ -27,10 +27,10 @@ const imageUrl = new URL(image, Astro.site);
 <meta name="twitter:title" content={shareTitle}/><meta name="twitter:description" content={description}/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:image" content={imageUrl.href}/><script is:inline src="/theme-init.js"></script><ClientRouter fallback="swap" /></head>
 <body><header transition:persist="site-header" transition:animate="none"><BrandLink />
 <nav aria-label="ナビゲーション">{navigation.map(({ label, href }) => <a href={href}>{label}</a>)}</nav>
-<div class="header-tools">
-  <a class="motion-control" href={routes.search} aria-haspopup="dialog" aria-controls="search-dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="記事を検索" title="記事を検索 (Ctrl+K / ⌘K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></a>
-  <button class="motion-control" type="button" id="theme-toggle" aria-label="ダークモード" title="ダークモード切替"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14a8.8 8.8 0 0 1-10.6-10.5A9 9 0 1 0 20.5 14Z"/></svg></button>
-  <button class="motion-control" type="button" id="menu-toggle" aria-label="メニューを開く" aria-haspopup="dialog" aria-controls="site-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+<div class="header-tools flex items-center gap-1">
+  <a class="btn motion-control" data-variant="outline" data-size="icon" href={routes.search} aria-haspopup="dialog" aria-controls="search-dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="記事を検索" title="記事を検索 (Ctrl+K / ⌘K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></a>
+  <button class="btn motion-control" data-variant="outline" data-size="icon" type="button" id="theme-toggle" aria-label="ダークモード" title="ダークモード切替"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14a8.8 8.8 0 0 1-10.6-10.5A9 9 0 1 0 20.5 14Z"/></svg></button>
+  <button class="btn motion-control" data-variant="outline" data-size="icon" type="button" id="menu-toggle" aria-label="メニューを開く" aria-haspopup="dialog" aria-controls="site-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
 </div></header>
 <dialog id="site-menu" aria-label="サイトメニュー">
   <DialogClose label="メニューを閉じる" autofocus />
@@ -52,19 +52,21 @@ const imageUrl = new URL(image, Astro.site);
   </div>
 </dialog>
 <dialog class="panel-dialog" id="search-dialog" aria-labelledby="search-title" closedby="any">
-  <div class="dialog-heading search-heading"><h2 id="search-title">記事検索</h2><DialogClose label="検索を閉じる" title="検索を閉じる" /></div>
-  <ArticleSearch />
+  <div class="card search-panel">
+    <div class="dialog-heading search-heading"><h2 id="search-title">記事検索</h2><DialogClose label="検索を閉じる" title="検索を閉じる" /></div>
+    <ArticleSearch />
+  </div>
 </dialog>
 <main id="top"><slot /></main>
 <footer class="site-footer">
-  <div class="footer-row">
+  <div class="footer-row flex items-center justify-between gap-2">
     <BrandLink />
     <nav aria-label="フッターのサイト内リンク">
       {sections.map(({ label, href }) => <a href={href}>{label}</a>)}
       <a href="/#colophon">Colophon</a>
     </nav>
   </div>
-  <div class="footer-row">
+  <div class="footer-row flex items-center justify-between gap-2">
     <nav aria-label="SNSリンク">
       <SocialLinks />
     </nav>
@@ -131,6 +133,14 @@ const imageUrl = new URL(image, Astro.site);
     if (!dialog.open) dialog.showModal();
     dialog.querySelector('input')!.focus();
   }
+  onPageElement<HTMLDialogElement>('#search-dialog', (dialog, signal) => {
+    dialog.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || event.isComposing) return;
+      // Search inputs consume Escape to clear their value before the dialog can close.
+      event.preventDefault();
+      dialog.close();
+    }, { signal });
+  });
   function handleSearchClick(event: Event) {
     if (!(event instanceof MouseEvent) || hasModifierKey(event)) return;
     event.preventDefault();
@@ -153,7 +163,9 @@ const imageUrl = new URL(image, Astro.site);
     syncThemeButton();
   });
   document.addEventListener('astro:before-swap', event => {
-    event.newDocument.documentElement.dataset.theme = document.documentElement.dataset.theme;
+    const root = event.newDocument.documentElement;
+    root.dataset.theme = document.documentElement.dataset.theme;
+    root.classList.toggle('dark', root.dataset.theme === 'dark');
   });
   syncThemeButton();
   let isHome = false;

@@ -20,14 +20,14 @@ const groups = [
   </SectionHeading>
   {groups.map(({ top, entries }) => entries.length > 0 && <div class:list={['repo-group', { 'top-repos': top }]}>
     {top && <h2 class="repo-label">Top Repo</h2>}
-    <div class:list={['project-grid', { 'split-grid': top }]}>
+    <div class:list={['grid', { 'split-grid': top }]}>
     {entries.map(entry => {
       const project = entry.data;
       const shot = projectImage(entry.id);
       return (
-        <article class="project">
+        <article class:list={['project', { card: top }]}>
           {top && <img class="project-preview" data-project={entry.id} data-dark-src={entry.id === siteName ? projectImage(entry.id, '-dark') : undefined} data-enter="left" src={shot} alt={project.title + 'の使用画面'} loading="lazy" />}
-          <div class="project-copy" data-enter="bottom">
+          <div class="project-copy p-4" data-enter="bottom">
             <h3><button type="button" class="project-open" aria-haspopup="dialog">{project.title}</button></h3>
             <div class="description"><p>{project.description}</p><small>{project.stack.join(' / ')} · {project.status}</small></div>
             {project.repo && <a class="project-github" href={project.repo} target="_blank" rel="noopener noreferrer">GitHub ↗</a>}
@@ -38,12 +38,14 @@ const groups = [
     </div>
   </div>)}
   <dialog class="panel-dialog" aria-labelledby="project-preview-title" closedby="any">
-    <img class="detail-image" alt="" hidden />
-    <div class="dialog-heading preview-caption">
-      <h2 id="project-preview-title"></h2>
-      <DialogClose autofocus>閉じる</DialogClose>
+    <div class="card gap-0 py-0">
+      <img class="detail-image" alt="" hidden />
+      <div class="dialog-heading preview-caption">
+        <h2 id="project-preview-title"></h2>
+        <DialogClose autofocus>閉じる</DialogClose>
+      </div>
+      <div class="detail-body"></div>
     </div>
-    <div class="detail-body"></div>
   </dialog>
 </section>
 <script>
@@ -100,12 +102,11 @@ const groups = [
 </script>
 <style>
   .projects { margin-inline: var(--content-inset); }
-  .project-archive, .project-copy :global(a) { color: var(--accent); }
+  .project-archive, .project-copy :global(a) { color: var(--link); }
   .repo-label { margin: 24px 0 12px; font-size: 1.15rem; }
   .repo-group { padding-bottom: 32px; }
-  .project-grid { display: grid; }
   .project { min-width: 0; cursor: pointer; border-bottom: 1px solid var(--rule); }
-  .top-repos .project { overflow: hidden; border: 1px solid var(--rule); border-radius: 8px; box-shadow: var(--shadow-rest); }
+  .top-repos .project { padding: 0; gap: 0; }
   @media (prefers-reduced-motion: no-preference) {
     .project { transition: transform 180ms ease-out, box-shadow 180ms ease-out; }
     .project:has(:focus-visible) { transform: translateY(-3px); box-shadow: var(--shadow-raised); }
@@ -115,7 +116,6 @@ const groups = [
   }
   .project-preview { display: block; width: 100%; aspect-ratio: 2 / 1; object-fit: cover; object-position: center top; border-bottom: 1px solid var(--rule); cursor: zoom-in; }
   .project-preview[data-project="dotfiles"] { object-position: left center; }
-  .project-copy { padding: 16px; }
   .project-open { color: inherit; font: inherit; background: none; border: 0; padding: 0; text-align: start; cursor: pointer; }
   .project-copy h3 { margin: 0; font-size: 20px; }
   .project-copy :global(p) { margin: 6px 0 0; line-height: 1.6; }
@@ -126,6 +126,5 @@ const groups = [
   .preview-caption h2 { margin: 0; font-size: 22px; }
   .detail-body { padding: 0 16px 18px; overflow-wrap: anywhere; line-height: 1.7; }
   .detail-body :global(p:first-child) { margin-top: 0; }
-  .detail-body :global(a) { color: var(--accent); }
-  .preview-caption :global(button) { padding: 6px 16px; border: 1px solid var(--accent); border-radius: 2em; color: var(--accent); background: var(--paper); font: inherit; cursor: pointer; }
+  .detail-body :global(a) { color: var(--link); }
 </style>

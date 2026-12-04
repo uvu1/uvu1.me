@@ -151,7 +151,7 @@ const items = headings.filter(h => levels.includes(h.depth));
   .toc ul { list-style: none; padding: 0; margin: 8px 0 0; }
   .toc li { margin: 6px 0; overflow-wrap: anywhere; }
   .toc .nested { padding-inline-start: 12px; }
-  .toc a[aria-current] { font-weight: 700; color: var(--accent); }
+  .toc a[aria-current] { font-weight: 700; color: var(--link); }
   @media (max-width: 900px) {
     .article-layout { display: block; margin: 24px max(12px, 3vw) 40px; }
     :global(body:has(.article-layout)) { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }

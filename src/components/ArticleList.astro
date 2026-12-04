@@ -20,7 +20,7 @@ const visibleArticles = preview ? articles.filter(article => previewIds.includes
   <SectionHeading title={tag !== undefined ? `#${tag} の記事一覧` : 'Articles'} {preview}>
     <span class="mono">{String(articles.length).padStart(2,'0')} ENTRIES</span>
   </SectionHeading>
-  {articles.length === 0 ? <p>記事がまだ投稿されていません</p> : <div class="split-grid article-grid">
+  {articles.length === 0 ? <p>記事がまだ投稿されていません</p> : <div class="split-grid article-grid pt-6 pb-12 min-[641px]:auto-rows-fr max-[640px]:gap-3">
     {visibleArticles.map(({ id, data }) => {
       const pinIndex = pinnedIds.indexOf(id);
       return (

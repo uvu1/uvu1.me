@@ -3,16 +3,16 @@ import { tagPath } from '../lib/site.js';
 interface Props { tag: string; count?: number }
 const { tag, count } = Astro.props;
 ---
-<a class="meta-pill tag-link" data-enter="right" data-article-part={`tag:${tag}`} rel="tag" href={tagPath(tag)}>
+<a data-variant="outline" class="badge meta-pill tag-link" data-enter="right" data-article-part={`tag:${tag}`} rel="tag" href={tagPath(tag)}>
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v7l10 10 8-8L11 3H4z"/><circle cx="7.5" cy="7.5" r="1"/></svg>
   <span>{tag}</span>
   {count !== undefined && <small>{count}件</small>}
 </a>
 <style>
-  .tag-link { color: var(--accent); font-size: 16px; }
+  .tag-link { color: var(--link); font-size: 16px; }
   .tag-link span { background: linear-gradient(currentColor, currentColor) left bottom / 0% 1px no-repeat; }
   .tag-link:is(:hover, :focus-visible) span { background-size: 100% 1px; }
-  small { color: var(--muted); }
+  small { color: var(--subtle-text); }
   @media (prefers-reduced-motion: no-preference) {
     .tag-link { transition: translate 180ms ease-out, box-shadow 180ms ease-out; }
     .tag-link:focus-visible { translate: 0 -2px; box-shadow: var(--shadow-raised); }

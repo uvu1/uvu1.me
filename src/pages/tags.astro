@@ -9,10 +9,7 @@ const tags = [...counts].sort(([a], [b]) => a.localeCompare(b, 'ja'));
 <Page title="Tags">
   <section class="directory">
     <SectionHeading title="Tags" />
-    <ul>{tags.map(([tag, count]) => <li><TagLink tag={tag} count={count} /></li>)}</ul>
+    <ul class="flex flex-wrap gap-2.5">{tags.map(([tag, count]) => <li><TagLink tag={tag} count={count} /></li>)}</ul>
     {!tags.length && <p>タグはまだありません。</p>}
   </section>
 </Page>
-<style>
-  ul { display: flex; flex-wrap: wrap; gap: 10px; }
-</style>

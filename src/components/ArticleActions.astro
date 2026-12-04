@@ -9,7 +9,7 @@ const articleURL = articleShareUrl(slug);
 <div class:list={['actions', rail ? 'rail' : 'end-actions']} data-enter={rail ? 'left' : 'bottom'} role="group" aria-label="記事へのいいねと共有">
     <div class="like-group">
       <ActionFeedback rail={rail} alignStart>
-        <button class="clap motion-control" disabled aria-label="いいねする" aria-describedby={countId} title="いいねする">
+        <button class="clap btn motion-control" data-variant="outline" data-size="icon" disabled aria-label="いいねする" aria-describedby={countId} title="いいねする">
           <svg class="heart" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
           </svg>
@@ -18,19 +18,19 @@ const articleURL = articleShareUrl(slug);
       <small id={countId} class="count">—</small>
     </div>
     <span class="divider" aria-hidden="true"></span>
-    <a class="share-x motion-control" title="Xで共有" aria-label="Xで共有" target="_blank" rel="noopener noreferrer"
+    <a class="share-x btn motion-control" data-variant="outline" data-size="icon" title="Xで共有" aria-label="Xで共有" target="_blank" rel="noopener noreferrer"
       href={'https://twitter.com/intent/tweet?' + new URLSearchParams({ text: title, url: articleURL })}>𝕏</a>
-    <a class="share-hatena motion-control" title="はてなブックマークに追加" aria-label="はてなブックマークに追加" target="_blank" rel="noopener noreferrer"
+    <a class="share-hatena btn motion-control" data-variant="outline" data-size="icon" title="はてなブックマークに追加" aria-label="はてなブックマークに追加" target="_blank" rel="noopener noreferrer"
       href={'https://b.hatena.ne.jp/entry/panel/?url=' + encodeURIComponent(articleURL)}>B!</a>
     <ActionFeedback rail={rail}>
-      <button class="copy motion-control" aria-label="リンクをコピー" title="リンクをコピー">
+      <button class="copy btn motion-control" data-variant="outline" data-size="icon" aria-label="リンクをコピー" title="リンクをコピー">
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
       </button>
     </ActionFeedback>
 </div>
 <style>
   .actions { display: flex; align-items: center; gap: 10px; }
-  .actions :global(:is(a, button)) { display: inline-flex; align-items: center; justify-content: center; gap: 3px; height: 44px; min-width: 44px; border: 1px solid var(--rule); border-radius: 30px; background: var(--page-bg); color: var(--accent); box-shadow: var(--shadow-rest); cursor: pointer; font: 700 17px/1 var(--sans); }
+  .actions :global(:is(a, button)) { height: 44px; min-width: 44px; border-radius: 50%; color: var(--link); font-size: 17px; }
   .like-group { display: flex; align-items: center; gap: 6px; }
   .divider { width: 1px; height: 28px; background: var(--rule); flex: none; }
   @media (min-width: 901px) {
@@ -40,7 +40,7 @@ const articleURL = articleShareUrl(slug);
   }
   .heart { width: 20px; height: 20px; fill: transparent; stroke: currentColor; stroke-width: 1.65; stroke-linejoin: round; }
   .count { font-size: 11px; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: normal; }
-  .actions .clap:disabled { color: var(--muted); cursor: default; }
+  .actions .clap:disabled { color: var(--subtle-text); cursor: default; }
   .clap[aria-pressed="true"] .heart { color: color-mix(in srgb, var(--pink) 72%, var(--ink)); fill: currentColor; }
   @media (prefers-reduced-motion: no-preference) {
     .heart { transition: fill 180ms ease-out, color 180ms ease-out; }

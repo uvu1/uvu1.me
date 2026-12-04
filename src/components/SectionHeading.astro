@@ -3,7 +3,7 @@ interface Props { title: string; preview?: boolean; plain?: boolean }
 const { title, preview = false, plain = false } = Astro.props;
 const Heading = preview ? 'h2' : 'h1';
 ---
-<div class="section-title" data-enter="left">
+<div class="section-title flex items-center justify-between gap-3" data-enter="left">
   <Heading class={plain ? undefined : 'marked-heading'}>{title}</Heading>
   <slot />
 </div>

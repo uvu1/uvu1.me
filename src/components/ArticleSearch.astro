@@ -2,9 +2,9 @@
 import { searchQueryLimit } from '../lib/api.js';
 ---
 <article-search>
-  <form>
-    <label>タイトル・タグ・本文から検索<input type="search" maxlength={searchQueryLimit} required /></label>
-    <button type="submit">意味で探す</button>
+  <form class="flex flex-wrap items-end gap-2.5">
+    <label class="min-w-0 flex-[1_1_12rem] text-sm">タイトル・タグ・本文から検索<input class="input mt-1.5 block" type="search" maxlength={searchQueryLimit} required /></label>
+    <button class="btn" type="submit">意味で探す</button>
   </form>
   <p role="status"></p>
   <ul></ul>
@@ -84,13 +84,8 @@ import { searchQueryLimit } from '../lib/api.js';
 </script>
 <style>
   article-search { display: block; }
-  form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
-  label { flex: 1 1 12rem; min-width: 0; font-size: 14px; }
-  input, button { font: inherit; background: var(--reader-bg); color: var(--ink); border: 1px solid var(--rule); border-radius: 8px; padding: 9px 12px; }
-  input { display: block; width: 100%; margin-top: 6px; font-size: 16px; }
-  button { cursor: pointer; color: var(--accent); }
-  p { color: var(--muted); }
+  p { color: var(--subtle-text); }
   ul { list-style: none; padding: 0; }
   article-search :global(li) { padding: 10px 0; border-bottom: 1px solid var(--rule); }
-  article-search :global(li a) { color: var(--accent); }
+  article-search :global(li a) { color: var(--link); }
 </style>

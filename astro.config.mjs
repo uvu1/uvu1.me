@@ -1,3 +1,4 @@
+import tailwindcss from '@tailwindcss/vite';
 import { satteri } from '@astrojs/markdown-satteri';
 import { writeFile } from 'node:fs/promises';
 import { securityHeaders } from './worker/security-headers.js';
@@ -42,6 +43,7 @@ export default defineConfig({
   },
   server: { port: devSitePort },
   vite: {
+    plugins: [tailwindcss()],
     build: { assetsInlineLimit: path => path.endsWith('.js') ? false : undefined },
     server: {
       strictPort: true,

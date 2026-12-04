@@ -2,4 +2,4 @@
 interface Props { label?: string; title?: string; autofocus?: boolean }
 const { label, title, autofocus } = Astro.props;
 ---
-<form method="dialog"><button aria-label={label} {title} {autofocus}><slot>×</slot></button></form>
+<form method="dialog"><button class="btn" data-variant="outline" aria-label={label} {title} {autofocus}><slot>×</slot></button></form>
