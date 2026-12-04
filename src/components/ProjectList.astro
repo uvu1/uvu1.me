@@ -50,9 +50,10 @@ const groups = [
 </section>
 <script>
   import { onPageElement } from '../scripts/onPageElement';
-  import { disconnectOnAbort, hasModifierKey } from '../scripts/pageEffects';
+  import { animateDialogDismissal, disconnectOnAbort, hasModifierKey } from '../scripts/pageEffects';
   onPageElement<HTMLElement>('.projects', (section, signal) => {
     const dialog = section.querySelector('dialog')!;
+    animateDialogDismissal(dialog, signal);
     const image = dialog.querySelector<HTMLImageElement>('.detail-image')!;
     const body = dialog.querySelector('.detail-body')!;
     const themed = section.querySelector<HTMLImageElement>('img[data-dark-src]');

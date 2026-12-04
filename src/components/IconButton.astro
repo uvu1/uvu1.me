@@ -1,0 +1,41 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+type Props = { label: string } & (
+  | (HTMLAttributes<'a'> & { href: string })
+  | (HTMLAttributes<'button'> & { href?: never })
+);
+const { href, label, title = label, class: className, ...attributes } = Astro.props;
+const Element = href === undefined ? 'button' : 'a';
+---
+<Element type={href === undefined ? 'button' : undefined} {href} {...attributes}
+  class:list={['btn', 'icon-button', className]} data-variant="outline" data-size="icon"
+  aria-label={label} {title}><slot /></Element>
+
+<style>
+  .icon-button { width: 40px; height: 40px; border-radius: 50%; }
+  :global(.actions) .icon-button { width: 44px; height: 44px; color: var(--link); font-size: 17px; }
+  .icon-button:disabled { color: var(--subtle-text); cursor: default; }
+  :global(.header-tools) .icon-button { background-color: transparent; }
+  :global(.header-tools) .icon-button[aria-pressed="true"] { color: var(--accent-soft); }
+  :global(.header-tools) .icon-button :global(svg) {
+    width: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+  }
+  @media (max-width: 900px), (pointer: coarse) and (max-height: 500px) {
+    .icon-button { width: 44px; height: 44px; }
+  }
+  .icon-button:not(:disabled):is(:hover, :focus-visible) {
+    border-color: color-mix(in srgb, var(--rule) 60%, var(--link));
+  }
+  :global(.actions) .icon-button:not(:disabled):is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--page-bg) 94%, var(--link));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .icon-button {
+      transition: translate 200ms ease-out, scale 200ms ease-out, background-color 180ms ease-out,
+        border-color 180ms ease-out, box-shadow 180ms ease-out;
+    }
+    .icon-button:not(:disabled):is(:hover, :focus-visible) { translate: 0 -1px; }
+    .icon-button:not(:disabled):active { translate: 0; scale: .97; }
+  }
+</style>

@@ -1,4 +1,5 @@
 ---
+import IconButton from '../components/IconButton.astro';
 import '../style.css';
 import ArticleSearch from '../components/ArticleSearch.astro';
 import DialogClose from '../components/DialogClose.astro';
@@ -28,9 +29,9 @@ const imageUrl = new URL(image, Astro.site);
 <body><header transition:persist="site-header" transition:animate="none"><BrandLink />
 <nav aria-label="ナビゲーション">{navigation.map(({ label, href }) => <a href={href}>{label}</a>)}</nav>
 <div class="header-tools flex items-center gap-1">
-  <a class="btn motion-control" data-variant="outline" data-size="icon" href={routes.search} aria-haspopup="dialog" aria-controls="search-dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="記事を検索" title="記事を検索 (Ctrl+K / ⌘K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></a>
-  <button class="btn motion-control" data-variant="outline" data-size="icon" type="button" id="theme-toggle" aria-label="ダークモード" title="ダークモード切替"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14a8.8 8.8 0 0 1-10.6-10.5A9 9 0 1 0 20.5 14Z"/></svg></button>
-  <button class="btn motion-control" data-variant="outline" data-size="icon" type="button" id="menu-toggle" aria-label="メニューを開く" aria-haspopup="dialog" aria-controls="site-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <IconButton href={routes.search} aria-haspopup="dialog" aria-controls="search-dialog" aria-keyshortcuts="Control+K Meta+K" label="記事を検索" title="記事を検索 (Ctrl+K / ⌘K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></IconButton>
+  <IconButton id="theme-toggle" label="ダークモード" title="ダークモード切替"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14a8.8 8.8 0 0 1-10.6-10.5A9 9 0 1 0 20.5 14Z"/></svg></IconButton>
+  <IconButton id="menu-toggle" label="メニューを開く" aria-haspopup="dialog" aria-controls="site-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></IconButton>
 </div></header>
 <dialog id="site-menu" aria-label="サイトメニュー">
   <DialogClose label="メニューを閉じる" autofocus />
@@ -78,7 +79,7 @@ const imageUrl = new URL(image, Astro.site);
   import '../scripts/articleReturn';
   import { navigate } from 'astro:transitions/client';
   import { onPageElement } from '../scripts/onPageElement';
-  import { hasModifierKey } from '../scripts/pageEffects';
+  import { animateDialogDismissal, closeDialog, hasModifierKey } from '../scripts/pageEffects';
   const header = document.querySelector('header')!;
   const menu = () => document.querySelector<HTMLDialogElement>('#site-menu')!;
   const menuToggle = header.querySelector<HTMLButtonElement>('#menu-toggle')!;
@@ -95,30 +96,17 @@ const imageUrl = new URL(image, Astro.site);
     menu().showModal();
   });
   window.addEventListener('resize', () => { if (menu().open) positionMenuControls(); });
-  async function closeMenu(dialog: HTMLDialogElement) {
-    if (dialog.hasAttribute('data-closing')) return false;
-    dialog.setAttribute('data-closing', '');
-    await Promise.allSettled(dialog.getAnimations().map(animation => animation.finished));
-    dialog.close();
-    dialog.removeAttribute('data-closing');
-    return dialog.isConnected;
-  }
   onPageElement<HTMLDialogElement>('#site-menu', (dialog, signal) => {
     dialog.querySelector('[data-menu-theme]')!.addEventListener('click', () => themeToggle.click(), { signal });
     dialog.querySelector('.menu-tools a')!.addEventListener('click', handleSearchClick, { signal });
-    const dismiss = (event: Event) => {
-      event.preventDefault();
-      void closeMenu(dialog);
-    };
-    dialog.addEventListener('cancel', dismiss, { signal });
-    dialog.addEventListener('submit', dismiss, { signal });
+    animateDialogDismissal(dialog, signal);
     dialog.addEventListener('click', async event => {
       if (event.button !== 0 || hasModifierKey(event)) return;
       const link = (event.target as Element).closest<HTMLAnchorElement>('nav a');
       if (!link) return;
       event.preventDefault();
       if (link.pathname === location.pathname) {
-        if (await closeMenu(dialog)) {
+        if (await closeDialog(dialog)) {
           if (location.hash) history.replaceState(history.state, '', link.href);
           window.scrollTo({ top: 0 });
         }
@@ -128,7 +116,7 @@ const imageUrl = new URL(image, Astro.site);
     }, { signal });
   });
   async function openSearch() {
-    if (menu().open && !await closeMenu(menu())) return;
+    if (menu().open && !await closeDialog(menu())) return;
     const dialog = document.querySelector<HTMLDialogElement>('#search-dialog')!;
     if (!dialog.open) dialog.showModal();
     dialog.querySelector('input')!.focus();

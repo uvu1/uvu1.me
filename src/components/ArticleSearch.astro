@@ -1,13 +1,13 @@
 ---
 import { searchQueryLimit } from '../lib/api.js';
 ---
-<article-search>
+<article-search class="block">
   <form class="flex flex-wrap items-end gap-2.5">
     <label class="min-w-0 flex-[1_1_12rem] text-sm">タイトル・タグ・本文から検索<input class="input mt-1.5 block" type="search" maxlength={searchQueryLimit} required /></label>
     <button class="btn" type="submit">意味で探す</button>
   </form>
-  <p role="status"></p>
-  <ul></ul>
+  <p class="text-muted-foreground" role="status"></p>
+  <ul class="list-none p-0 text-primary *:[border-bottom:1px_solid_var(--rule)] *:py-2.5"></ul>
 </article-search>
 <script>
   import { articlePath } from '../lib/site.js';
@@ -82,10 +82,3 @@ import { searchQueryLimit } from '../lib/api.js';
   }
   if (!customElements.get('article-search')) customElements.define('article-search', ArticleSearch);
 </script>
-<style>
-  article-search { display: block; }
-  p { color: var(--subtle-text); }
-  ul { list-style: none; padding: 0; }
-  article-search :global(li) { padding: 10px 0; border-bottom: 1px solid var(--rule); }
-  article-search :global(li a) { color: var(--link); }
-</style>
