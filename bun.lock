@@ -6,8 +6,6 @@
       "name": "uvu1-me",
       "dependencies": {
         "@astrojs/markdown-satteri": "0.4.10",
-        "@fontsource/bricolage-grotesque": "5.3.0",
-        "@fontsource/m-plus-2": "5.3.1",
         "@fontsource/noto-sans-jp": "5.3.1",
         "@fontsource/space-grotesk": "5.3.0",
         "@fontsource/zen-kaku-gothic-new": "5.3.1",
@@ -100,10 +98,6 @@
     "@emnapi/runtime": ["@emnapi/runtime@1.11.1", "https://npm.flatt.tech/@emnapi/runtime/-/runtime-1.11.1.tgz", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-vgj7R3y3Wgx24IQaGPA/R6YFXLHVMOZ0uVEyIQPaWs+rd1AzfEMXlAC22FYwO1XkKR6NPsq7mUandH8oIRdZFw=="],
 
     "@emnapi/wasi-threads": ["@emnapi/wasi-threads@1.2.2", "https://npm.flatt.tech/@emnapi/wasi-threads/-/wasi-threads-1.2.2.tgz", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-c95qOXkHdydNKhscBTebqEC1CVAZpyqOfVfBzQ1qgzyl3gfeldUjIggDbIZgDKsHLgnsM+igH7TJ/eAasaVuMA=="],
-
-    "@fontsource/bricolage-grotesque": ["@fontsource/bricolage-grotesque@5.3.0", "https://npm.flatt.tech/@fontsource/bricolage-grotesque/-/bricolage-grotesque-5.3.0.tgz", {}, "sha512-MdOVb/5in11IfN/IQJOExMuu6AroCIQbirl0yX7NUvKk+h0HYIKfGaVAXRS/gCPil4aFxWhjZnOw28tUwv7tFw=="],
-
-    "@fontsource/m-plus-2": ["@fontsource/m-plus-2@5.3.1", "https://npm.flatt.tech/@fontsource/m-plus-2/-/m-plus-2-5.3.1.tgz", {}, "sha512-dLdQ271lEv0MgmjEupKSybg9tXNv1WDQRAWue8aB8Aw2PlZ6NljrfmJmtfZcwB+fwSyCA0ukk+RKtZiYtX8o4w=="],
 
     "@fontsource/noto-sans-jp": ["@fontsource/noto-sans-jp@5.3.1", "https://npm.flatt.tech/@fontsource/noto-sans-jp/-/noto-sans-jp-5.3.1.tgz", {}, "sha512-9NNBB/M9PextLYVXGSfIaLZsPnrt5UDw8g2B6T0M775H2yb/oekApSjuS1XKOP7FPcMMEnTavR5rJGDM66qKtA=="],
 

@@ -44,7 +44,7 @@ export default defineConfig({
   server: { port: devSitePort },
   vite: {
     plugins: [tailwindcss()],
-    build: { assetsInlineLimit: path => path.endsWith('.js') ? false : undefined },
+    build: { assetsInlineLimit: path => /\.(?:js|woff2?)$/.test(path) ? false : undefined },
     server: {
       strictPort: true,
       proxy: {
