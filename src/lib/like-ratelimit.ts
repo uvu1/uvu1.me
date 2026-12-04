@@ -37,19 +37,24 @@ function createHeaders(result: Omit<LikeRateLimitResult, 'headers'>) {
   }
 }
 
-async function hitRateLimit(params: {
+function rateLimitResult(limit: number, row?: RateLimitRow) {
+  const count = row?.count ?? limit + 1
+  return { limit, allowed: count <= limit, remaining: Math.max(0, limit - count) }
+}
+
+export async function checkLikeRateLimit(params: {
   db: D1Database
-  key: string
-  limit: number
-  windowSeconds: number
+  request: Request
+  slug: string
+  clientId: string
 }) {
   const now = Math.floor(Date.now() / 1000)
-  const windowStart = now - (now % params.windowSeconds)
-  const reset = windowStart + params.windowSeconds
+  const windowStart = now - (now % WINDOW_SECONDS)
+  const reset = windowStart + WINDOW_SECONDS
 
-  const row = await params.db
-    .prepare(
-      `
+  async function increment(scope: keyof typeof MAX_REQUESTS, value: string) {
+    const key = hexDigest(await sha256(`likes:${scope}:${params.slug}:${value}`))
+    return params.db.prepare(`
       INSERT INTO like_rate_limits (rate_key, window_start, count, updated_at)
       VALUES (?, ?, 1, CURRENT_TIMESTAMP)
       ON CONFLICT(rate_key) DO UPDATE SET
@@ -61,48 +66,21 @@ async function hitRateLimit(params: {
         END,
         updated_at = CURRENT_TIMESTAMP
       RETURNING count
-      `,
-    )
-    .bind(params.key, windowStart)
-    .first<RateLimitRow>()
-
-  const count = row?.count ?? params.limit + 1
-  const allowed = count <= params.limit
-  const remaining = Math.max(0, params.limit - count)
-  const retryAfter = Math.max(1, reset - now)
-
-  const result = { allowed, limit: params.limit, remaining, reset, retryAfter }
-  return { ...result, headers: createHeaders(result) } satisfies LikeRateLimitResult
-}
-
-function moreRestrictive(
-  a: LikeRateLimitResult,
-  b: LikeRateLimitResult,
-): LikeRateLimitResult {
-  if (!a.allowed) return a
-  if (!b.allowed) return b
-
-  return a.remaining <= b.remaining ? a : b
-}
-
-export async function checkLikeRateLimit(params: {
-  db: D1Database
-  request: Request
-  slug: string
-  clientId: string
-}) {
-  async function limitFor(scope: keyof typeof MAX_REQUESTS, value: string) {
-    const key = hexDigest(await sha256(`likes:${scope}:${params.slug}:${value}`))
-    return hitRateLimit({
-      db: params.db,
-      key,
-      limit: MAX_REQUESTS[scope],
-      windowSeconds: WINDOW_SECONDS,
-    })
+    `).bind(key, windowStart)
   }
 
-  return moreRestrictive(
-    await limitFor('client', params.clientId),
-    await limitFor('ip', getClientIp(params.request)),
-  )
+  const statements = await Promise.all([
+    increment('client', params.clientId),
+    increment('ip', getClientIp(params.request)),
+  ])
+  const [clientRows, ipRows] = await params.db.batch<RateLimitRow>(statements)
+  const client = rateLimitResult(MAX_REQUESTS.client, clientRows.results[0])
+  const ip = rateLimitResult(MAX_REQUESTS.ip, ipRows.results[0])
+  const useIp = client.allowed && (!ip.allowed || ip.remaining < client.remaining)
+  const result = {
+    ...(useIp ? ip : client),
+    reset,
+    retryAfter: reset - now,
+  }
+  return { ...result, headers: createHeaders(result) }
 }

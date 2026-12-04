@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { apiPrefix, searchQueryLimit } from '../src/lib/api.js';
+import { apiPrefix, articleIdsPath, searchQueryLimit } from '../src/lib/api.js';
 import { articleGuid, articlePath, projectImage, routes, searchIndexPath, siteOrigin, thumbnail, thumbnailSize } from '../src/lib/site.js';
 import { securityHeaders } from '../worker/security-headers.js';
 import { assetHeadersPath, indexingDisabled, isPreviewBuild } from '../config/asset-headers.js';
@@ -16,6 +16,7 @@ for (const [name, value] of Object.entries(indexingDisabled)) {
   assert.equal(headerRules.includes(`${name}: ${value}`), isPreviewBuild());
 }
 const articles = JSON.parse(await read(searchIndexPath));
+assert.deepEqual(JSON.parse(await read(articleIdsPath)).sort(), articles.map(article => article.id).sort());
 assert(articles.length > 0, '記事サブモジュールが空です');
 const rss = await read(routes.rss);
 assert(rss.includes('<guid isPermaLink="true">https://uvu1.me/articles/abc464</guid>'), 'Existing RSS GUID for abc464');

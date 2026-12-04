@@ -1,5 +1,6 @@
-import { describe, test, expect, beforeEach } from 'bun:test';
+import { describe, test, expect, beforeEach, spyOn } from 'bun:test';
 import { createHmac } from 'node:crypto';
+import { checkLikeRateLimit } from '../src/lib/like-ratelimit';
 import { getOrCreateLikeClientId } from '../src/lib/cookie';
 import { Database } from 'bun:sqlite';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -21,7 +22,8 @@ function database() {
   return { prepare, batch: (statements: ReturnType<typeof prepare>[]) => sqlite.transaction(() => statements.map(s => s.all()))() };
 }
 const url = 'https://preview.test/api/likes/demo';
-const index = { fetch: () => Response.json([{ id: 'demo' }]) };
+const index = { fetch: (url: URL) => new URL(url).pathname === '/article-ids.json'
+  ? Response.json(['demo']) : new Response(null, { status: 404 }) };
 describe('migration', () => {
   let DB: ReturnType<typeof database>;
   beforeEach(() => { DB = database(); });
@@ -52,6 +54,17 @@ describe('migration', () => {
     expect((await vote(false, 'https://other.test')).status).toBe(403);
     expect((await (await vote(false)).json()).count).toBe(23);
     expect((await likes(new Request(url), env, 'missing')).status).toBe(404);
+  });
+  test('enforces both like limits in the shared window', async () => {
+    using clock = spyOn(Date, 'now').mockReturnValue(1_800_000_000_000);
+    const request = new Request(url);
+    const check = (clientId: string) => checkLikeRateLimit({ db: DB as unknown as D1Database, request, slug: 'demo', clientId });
+    for (let i = 0; i < 20; i++) expect((await check('same')).allowed).toBe(true);
+    expect(await check('same')).toMatchObject({ allowed: false, limit: 20, remaining: 0 });
+    for (let i = 21; i < 60; i++) expect((await check(String(i))).allowed).toBe(true);
+    const blocked = await check('new');
+    expect(blocked).toMatchObject({ allowed: false, limit: 60, remaining: 0 });
+    expect(new Headers(blocked.headers).get('retry-after')).toBe(String(blocked.retryAfter));
   });
   test('late cron cannot overwrite a newer snapshot; expired data is suppressed', async () => {
     const t = Math.floor(Date.now() / 900000) * 900000;

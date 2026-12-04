@@ -1,7 +1,7 @@
 import { getOrCreateLikeClientId } from '../src/lib/cookie.ts';
 import { checkLikeRateLimit } from '../src/lib/like-ratelimit.ts';
 import { requireMethod } from './http.js';
-import { loadSearchIndex } from '../src/lib/api.js';
+import { articleIdsPath } from '../src/lib/api.js';
 
 const hasVote = 'EXISTS(SELECT 1 FROM article_like_clients WHERE slug=? AND client_id=?)';
 
@@ -17,9 +17,10 @@ export async function likes(request, env, encodedSlug) {
   if (write && request.headers.get('Origin') !== new URL(request.url).origin) return reply({ error: 'Forbidden' }, 403);
   let slug;
   try { slug = decodeURIComponent(encodedSlug); } catch { return reply({ error: 'Invalid slug' }, 400); }
-  const articles = await loadSearchIndex(env.ASSETS.fetch.bind(env.ASSETS), request.url);
-  if (!articles) return reply({ error: 'Index unavailable' }, 503);
-  if (!articles.some(article => article.id === slug)) return reply({ error: 'Article not found' }, 404);
+  const index = await env.ASSETS.fetch(new URL(articleIdsPath, request.url));
+  if (!index.ok) return reply({ error: 'Index unavailable' }, 503);
+  const ids = await index.json();
+  if (!ids.includes(slug)) return reply({ error: 'Article not found' }, 404);
   if (!env.LIKE_COOKIE_SECRET) return reply({ error: 'Likes unavailable' }, 503);
   const { clientId, setCookie } = await getOrCreateLikeClientId(request, env.LIKE_COOKIE_SECRET);
   if (setCookie) headers.set('Set-Cookie', setCookie);
