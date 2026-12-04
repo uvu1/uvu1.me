@@ -9,6 +9,8 @@ const { preview = false } = Astro.props;
 const topRepos = projects.filter(entry => entry.data.topRepoOrder !== undefined)
   .sort((a, b) => a.data.topRepoOrder! - b.data.topRepoOrder!);
 const remaining = projects.filter(entry => entry.data.topRepoOrder === undefined);
+// Mirror the grid's gutters, 16px column gap and 1380px content cap.
+const cardSizes = '(max-width: 640px) calc(100vw - 2 * clamp(20px, 6vw, 92px)), calc(min(100vw, 1380px) / 2 - clamp(20px, 6vw, 92px) - 8px)';
 const groups = [
   { top: true, entries: topRepos },
   { top: false, entries: preview ? remaining.slice(0, Math.max(0, 4 - topRepos.length)) : remaining },
@@ -21,13 +23,14 @@ const groups = [
   {groups.map(({ top, entries }) => entries.length > 0 && <div class:list={['repo-group', { 'top-repos': top }]}>
     {top && <h2 class="repo-label">Top Repo</h2>}
     <div class:list={['grid', { 'split-grid': top }]}>
-    {entries.map(entry => {
+    {entries.map((entry, index) => {
       const project = entry.data;
+      const eager = !preview && index === 0;
       const shot = projectImage(entry.id);
       return (
         <article class:list={['project', { card: top }]}>
           {top && <img class="project-preview" data-project={entry.id} data-dark-src={entry.id === siteName ? projectImage(entry.id, '-dark') : undefined} data-enter="left"
-            src={shot} srcset={projectSrcset(entry.id)} sizes="(max-width: 640px) 90vw, (max-width: 1380px) 45vw, 640px" alt={project.title + 'の使用画面'} loading="lazy" />}
+            src={shot} srcset={projectSrcset(entry.id)} sizes={eager ? cardSizes : 'auto, ' + cardSizes} width="640" height="320" alt={project.title + 'の使用画面'} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} />}
           <div class="project-copy p-4" data-enter="bottom">
             <h3><button type="button" class="project-open" aria-haspopup="dialog">{project.title}</button></h3>
             <div class="description"><p>{project.description}</p><small>{project.stack.join(' / ')} · {project.status}</small></div>
@@ -111,7 +114,7 @@ const groups = [
       .project:hover { transform: translateY(-3px); box-shadow: var(--shadow-raised); }
     }
   }
-  .project-preview { display: block; width: 100%; aspect-ratio: 2 / 1; object-fit: cover; object-position: center top; border-bottom: 1px solid var(--rule); cursor: zoom-in; }
+  .project-preview { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; object-position: center top; border-bottom: 1px solid var(--rule); cursor: zoom-in; }
   .project-preview[data-project="dotfiles"] { object-position: left center; }
   .project-open { color: inherit; font: inherit; background: none; border: 0; padding: 0; text-align: start; cursor: pointer; }
   .project-copy h3 { margin: 0; font-size: 20px; }

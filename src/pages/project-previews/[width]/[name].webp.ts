@@ -14,6 +14,8 @@ export async function getStaticPaths() {
 }
 
 export async function GET({ props: { file, width } }: { props: { file: string; width: number } }) {
-  const image = await sharp(join(directory, file)).resize({ width }).webp({ quality: 82 }).toBuffer();
+  const image = await sharp(join(directory, file))
+    .resize({ width, height: width / 2, position: file === 'dotfiles.webp' ? 'west' : 'north' })
+    .webp({ quality: 78 }).toBuffer();
   return new Response(new Uint8Array(image), { headers: { 'Content-Type': 'image/webp' } });
 }

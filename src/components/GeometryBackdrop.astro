@@ -2,7 +2,7 @@
 import { createTile, tileColumns, tileRows } from './backdropPattern';
 const seed = Math.floor(Math.random() * 2 ** 32);
 const tile = createTile(seed);
-const round = (n: number) => Number(n.toFixed(4));
+const round = (n: number) => Number(n.toFixed(3));
 const paths = tile.map((cell, i) => {
   const x = i % tileColumns + cell.x;
   const y = Math.floor(i / tileColumns) + .35 + cell.amplitude * Math.sin(cell.phase);
@@ -24,15 +24,18 @@ const preview = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${tileColu
   onPageElement<HTMLElement>('.hero .geometry-backdrop', (host, signal) => {
     const motion = reducedMotionPreference();
     async function start() {
-      if (motion.matches) return;
-      motion.removeEventListener('change', start);
+      if (signal.aborted) return;
+      if (motion.matches) {
+        motion.addEventListener('change', start, { once: true, signal });
+        return;
+      }
       const { mountBackdrop } = await import('../scripts/geometryBackdrop');
       if (signal.aborted) return;
-      if (motion.matches) motion.addEventListener('change', start, { signal });
+      if (motion.matches) motion.addEventListener('change', start, { once: true, signal });
       else mountBackdrop(host, signal, motion);
     }
-    motion.addEventListener('change', start, { signal });
-    void start();
+    // Keep the server-rendered sky in place through the first paint.
+    requestAnimationFrame(() => requestAnimationFrame(start));
   });
 </script>
 <style>

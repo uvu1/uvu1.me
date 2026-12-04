@@ -1,6 +1,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import { satteri } from '@astrojs/markdown-satteri';
-import { writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { readFile, writeFile } from 'node:fs/promises';
 import { securityHeaders } from './worker/security-headers.js';
 import { assetHeaders, assetHeadersPath, indexingDisabled, isPreviewBuild } from './config/asset-headers.js';
 import { defineConfig } from 'astro/config';
@@ -14,7 +15,12 @@ export default defineConfig({
     name: 'site-sitemap',
     hooks: {
       'astro:build:done': async ({ pages, dir }) => {
-        const headers = { ...securityHeaders };
+        const themeInit = await readFile(new URL('./src/scripts/theme-init.js', import.meta.url));
+        const hash = createHash('sha256').update(themeInit).digest('base64');
+        const headers = {
+          ...securityHeaders,
+          'Content-Security-Policy': securityHeaders['Content-Security-Policy'].replace("script-src 'self'", `script-src 'self' 'sha256-${hash}'`),
+        };
         if (isPreviewBuild()) {
           await writeFile(new URL('robots.txt', dir), 'User-agent: *\nDisallow: /\n');
           Object.assign(headers, indexingDisabled);
@@ -44,7 +50,31 @@ export default defineConfig({
   server: { port: devSitePort },
   vite: {
     plugins: [tailwindcss()],
-    build: { assetsInlineLimit: path => /\.(?:js|woff2?)$/.test(path) ? false : undefined },
+    css: {
+      postcss: { plugins: [{
+        postcssPlugin: 'basecoat-used-components',
+        OnceExit(root) {
+          root.walkAtRules('layer', layer => {
+            if (layer.params !== 'vega') return;
+            layer.walkRules(rule => {
+              // Tailwind also emits component selectors inside @media and @supports.
+              for (let parent = rule.parent; parent !== layer; parent = parent.parent) {
+                if (parent.type === 'rule') return;
+              }
+              const selectors = rule.selectors.filter(selector => /^\.(btn|input|badge|card)(?![\w-])/.test(selector));
+              if (selectors.length) rule.selectors = selectors;
+              else rule.remove();
+            });
+          });
+        },
+      }] },
+    },
+    build: {
+      assetsInlineLimit(path, content) {
+        if (path.endsWith('.css')) return content.length <= 10 * 1024;
+        if (/\.(?:js|woff2?)$/.test(path)) return false;
+      },
+    },
     server: {
       strictPort: true,
       proxy: {
