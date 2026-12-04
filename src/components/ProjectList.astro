@@ -2,7 +2,7 @@
 import { getCollection } from 'astro:content';
 import DialogClose from './DialogClose.astro';
 import SectionHeading from './SectionHeading.astro';
-import { projectImage, routes, siteName } from '../lib/site.js';
+import { projectImage, projectSrcset, routes, siteName } from '../lib/site.js';
 const projects = (await getCollection('projects')).sort((a, b) => Number(b.data.featured) - Number(a.data.featured) || +b.data.date - +a.data.date || a.id.localeCompare(b.id));
 interface Props { preview?: boolean }
 const { preview = false } = Astro.props;
@@ -26,7 +26,8 @@ const groups = [
       const shot = projectImage(entry.id);
       return (
         <article class:list={['project', { card: top }]}>
-          {top && <img class="project-preview" data-project={entry.id} data-dark-src={entry.id === siteName ? projectImage(entry.id, '-dark') : undefined} data-enter="left" src={shot} alt={project.title + 'の使用画面'} loading="lazy" />}
+          {top && <img class="project-preview" data-project={entry.id} data-dark-src={entry.id === siteName ? projectImage(entry.id, '-dark') : undefined} data-enter="left"
+            src={shot} srcset={projectSrcset(entry.id)} sizes="(max-width: 640px) 90vw, (max-width: 1380px) 45vw, 640px" alt={project.title + 'の使用画面'} loading="lazy" />}
           <div class="project-copy p-4" data-enter="bottom">
             <h3><button type="button" class="project-open" aria-haspopup="dialog">{project.title}</button></h3>
             <div class="description"><p>{project.description}</p><small>{project.stack.join(' / ')} · {project.status}</small></div>
@@ -49,6 +50,7 @@ const groups = [
   </dialog>
 </section>
 <script>
+  import { projectSrcset } from '../lib/site.js';
   import { onPageElement } from '../scripts/onPageElement';
   import { animateDialogDismissal, disconnectOnAbort, hasModifierKey } from '../scripts/pageEffects';
   onPageElement<HTMLElement>('.projects', (section, signal) => {
@@ -62,6 +64,8 @@ const groups = [
       const syncTheme = () => {
         const src = document.documentElement.dataset.theme === 'dark' ? themed.dataset.darkSrc! : light;
         if (dialog.open && image.src === themed.src) image.src = src;
+        const name = themed.dataset.project!;
+        themed.srcset = projectSrcset(src === light ? name : name + '-dark');
         themed.src = src;
       };
       syncTheme();
@@ -71,8 +75,7 @@ const groups = [
     }
     section.querySelectorAll<HTMLElement>('.project').forEach(card => {
       card.addEventListener('click', event => {
-        const link = (event.target as Element).closest('a');
-        if (link && !link.matches('.project-preview')) return;
+        if ((event.target as Element).closest('a')) return;
         if (hasModifierKey(event)) return;
         event.preventDefault();
         const preview = card.querySelector<HTMLImageElement>('img.project-preview');
@@ -86,13 +89,6 @@ const groups = [
         }
         dialog.querySelector('h2')!.textContent = card.querySelector('h3')!.textContent;
         const description = card.querySelector('.description')!.cloneNode(true) as HTMLElement;
-        for (const element of description.querySelectorAll('[id]')) {
-          const original = element.id;
-          element.id = 'project-detail-' + original;
-          for (const anchor of description.querySelectorAll('a[href^="#"]')) {
-            if (anchor.getAttribute('href') === '#' + original) anchor.hash = element.id;
-          }
-        }
         body.replaceChildren(description);
         const github = card.querySelector('.project-github');
         if (github) body.append(github.cloneNode(true));
