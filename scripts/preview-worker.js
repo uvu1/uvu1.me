@@ -7,7 +7,8 @@ const read = async path => JSON.parse(await readFile(new URL(path, root), 'utf8'
 const config = await read('wrangler.jsonc');
 const { rateLimitNamespaceId, ...preview } = await read('config/wrangler-preview.json');
 const { vars, secrets_store_secrets, ai, version_metadata, ratelimits } = config;
-const [searchLimit] = ratelimits;
+const searchLimit = ratelimits.find(limit => limit.name === 'SEARCH_INFERENCE_LIMIT');
+if (!searchLimit) throw new Error('SEARCH_INFERENCE_LIMIT が本番設定にありません。');
 config.env = {
   preview: {
     ...preview,

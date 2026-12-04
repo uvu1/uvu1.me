@@ -1,4 +1,6 @@
 ---
+import Pin from '@lucide/astro/icons/pin';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
 import { articlePath, routes, thumbnail, thumbnailSize } from '../lib/site.js';
 import { publishedArticles } from '../lib/articles';
 import SectionHeading from './SectionHeading.astro';
@@ -20,7 +22,7 @@ const visibleArticles = preview ? articles.filter(article => previewIds.includes
   <SectionHeading title={tag !== undefined ? `#${tag} の記事一覧` : 'Articles'} {preview}>
     <span class="mono">{String(articles.length).padStart(2,'0')} ENTRIES</span>
   </SectionHeading>
-  {articles.length === 0 ? <p>記事がまだ投稿されていません</p> : <div class="split-grid article-grid">
+  {articles.length === 0 ? <p>記事がまだ投稿されていません</p> : <div class="split-grid article-grid pt-6 pb-12 min-[641px]:auto-rows-fr max-[640px]:gap-3">
     {visibleArticles.map(({ id, data }) => {
       const pinIndex = pinnedIds.indexOf(id);
       return (
@@ -28,13 +30,8 @@ const visibleArticles = preview ? articles.filter(article => previewIds.includes
           {!preview && <img class="entry-thumb" src={thumbnail(id)} {...thumbnailSize} alt="" loading="lazy" />}
           <div class="meta-row entry-meta">
             {pinIndex >= 0 && (
-              <span class="pin" lang="en">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <g transform="rotate(32 12 12)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
-                    <path d="M12 15v7" />
-                    <path d="M8 3h8v2l-1.5 1v5l3 3v1H6.5v-1l3-3V6L8 5z" />
-                  </g>
-                </svg>
+              <span class="badge pin" data-variant="secondary" lang="en">
+                <Pin class="rotate-[32deg]" aria-hidden="true" />
                 PINNED
               </span>
             )}
@@ -55,9 +52,7 @@ const visibleArticles = preview ? articles.filter(article => previewIds.includes
           <strong>記事一覧へ</strong>
           <small lang="en">Browse all articles</small>
         </span>
-        <svg class="archive-arrow" viewBox="0 0 32 32" aria-hidden="true">
-          <path d="M4 16h23m-10-10 10 10-10 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
+        <ArrowRight class="archive-arrow" aria-hidden="true" />
       </a>
     )}
   </div>}

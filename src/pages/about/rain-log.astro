@@ -22,19 +22,19 @@ const log = Array.from(message, (letter, row) => {
     <section hidden id="receiver">
       <h2 tabindex="-1"></h2>
       <p></p>
-      <form id="calibrate">
+      <form class="mt-6 flex flex-wrap gap-2" id="calibrate">
         <label for="test-message">校正用の通信文（半角英数字・記号・空白、1〜32文字）</label>
-        <input id="test-message" required maxlength="32" pattern="[ -~]+" autocomplete="off" autocapitalize="none" spellcheck="false" />
-        <button>試験送信</button>
+        <input class="input min-w-0 flex-[1_1_14rem]" id="test-message" required maxlength="32" pattern="[ -~]+" autocomplete="off" autocapitalize="none" spellcheck="false" />
+        <button class="btn">試験送信</button>
       </form>
       <pre id="test-log" role="log" aria-label="校正試験の履歴" hidden></pre>
       <pre><code></code></pre>
       <details><summary>整備票を開く</summary><p></p></details>
     </section>
-    <form id="rain-flag" data-packet={packet.trim()}>
+    <form class="mt-6 flex flex-wrap gap-2" id="rain-flag" data-packet={packet.trim()}>
       <label for="flag">フラグ</label>
-      <input id="flag" required maxlength="80" placeholder="uvu1{読み取った言葉}" autocomplete="off" autocapitalize="none" spellcheck="false" />
-      <button>判定する</button>
+      <input class="input min-w-0 flex-[1_1_14rem]" id="flag" required maxlength="80" placeholder="uvu1{読み取った言葉}" autocomplete="off" autocapitalize="none" spellcheck="false" />
+      <button class="btn">判定する</button>
       <output role="status"></output>
     </form>
   </article>
@@ -117,9 +117,5 @@ const log = Array.from(message, (letter, row) => {
   pre { overflow-x: auto; padding: 16px 20px; border-left: 3px solid var(--accent-soft); background: var(--reader-bg); line-height: 1.6; }
   summary, button { cursor: pointer; }
   #test-log { max-height: 18rem; }
-  form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
   label, output { flex-basis: 100%; }
-  input, button { color: var(--ink); background: var(--reader-bg); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 12px; font: inherit; }
-  input { min-width: 0; flex: 1 1 14rem; }
-  button { font-weight: 700; }
 </style>

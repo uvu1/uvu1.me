@@ -26,14 +26,14 @@ const minutes = readingMinutes(article.body);
     <article class="reader" data-article-id={article.id}>
       <a href={routes.articles} data-article-return>← Articles</a>
       <h1 data-article-part="title" data-enter="left">{article.data.title}</h1>
-      <p class="meta-row article-meta">
+      <p class="meta-row article-meta items-center">
         <ArticleDate date={article.data.date} />
         {article.data.tags.map(tag => <TagLink tag={tag} />)}
         <span class="reading-time" lang="en"><span aria-hidden="true">|</span> {minutes} {minutes === 1 ? 'min' : 'mins'} to read</span>
       </p>
       <div class="prose" data-enter="bottom"><Content /></div>
       <ArticleActions title={article.data.title} slug={article.id} />
-      {(previous || next) && <nav class="article-neighbors" aria-label="前後の記事">
+      {(previous || next) && <nav class="article-neighbors grid grid-cols-1 gap-0" aria-label="前後の記事">
         {previous && <a rel="prev" href={articlePath(previous.id)}><small>← 前の記事</small>{previous.data.title}</a>}
         {next && <a rel="next" href={articlePath(next.id)}><small>次の記事 →</small>{next.data.title}</a>}
       </nav>}
@@ -41,7 +41,7 @@ const minutes = readingMinutes(article.body);
   </ArticleTools>
 </Page>
 <style>
-  .article-neighbors { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; border-top: 1px solid var(--rule); }
+  .article-neighbors { border-top: 1px solid var(--rule); }
   .article-neighbors a {
     display: grid;
     grid-template-columns: 6rem minmax(0, 1fr);
@@ -53,11 +53,11 @@ const minutes = readingMinutes(article.body);
     line-height: 1.5;
     line-break: strict;
   }
-  .article-neighbors small { color: var(--muted); }
+  .article-neighbors small { color: var(--subtle-text); }
   @media (max-width: 640px) {
     .article-neighbors a { grid-template-columns: minmax(0, 1fr); gap: 3px; padding-block: 12px; }
   }
-  .article-meta { margin: 0 0 20px; color: var(--muted); font-size: 16px; }
+  .article-meta { margin: 0 0 20px; color: var(--subtle-text); font-size: 16px; }
   .reading-time { align-self: center; font-weight: 500; white-space: nowrap; }
   .prose > :global(:first-child) { margin-block-start: 0; }
 </style>

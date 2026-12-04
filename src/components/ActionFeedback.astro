@@ -1,11 +1,14 @@
 ---
+import Check from '@lucide/astro/icons/check';
+import ExclamationMark from '@lucide/astro/icons/exclamation-mark';
 interface Props { rail?: boolean; alignStart?: boolean }
 const { rail, alignStart } = Astro.props;
 ---
 <div class:list={['feedback-anchor', { 'rail-feedback': rail, 'align-start': alignStart }]} data-action-feedback>
   <slot />
   <output class="feedback" aria-live="polite">
-    <svg viewBox="0 0 16 16" aria-hidden="true"><path class="check" d="m4 8 2.5 2.5L12 5"/><path class="error" d="M8 4v4m0 3v1"/></svg>
+    <Check class="check" aria-hidden="true" />
+    <ExclamationMark class="error" aria-hidden="true" />
     <span></span>
   </output>
 </div>
@@ -20,7 +23,7 @@ const { rail, alignStart } = Astro.props;
     opacity: 0; pointer-events: none; translate: var(--feedback-start);
   }
   .feedback[data-result] { opacity: 1; translate: var(--feedback-rest); }
-  .feedback svg { width: 17px; height: 17px; padding: 2px; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--reader-bg)); border-radius: 50%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .feedback svg { width: 17px; height: 17px; padding: 2px; color: var(--link); background: color-mix(in srgb, var(--link) 12%, var(--reader-bg)); border-radius: 50%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .feedback:not([data-result="error"]) .error, .feedback[data-result="error"] .check { display: none; }
   .align-start .feedback { inset-inline: 0 auto; }
   @media (min-width: 901px) {

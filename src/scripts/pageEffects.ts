@@ -29,3 +29,21 @@ export function latestOperation(signal: AbortSignal) {
     },
   };
 }
+
+export async function closeDialog(dialog: HTMLDialogElement) {
+  if (dialog.hasAttribute('data-closing')) return false;
+  dialog.setAttribute('data-closing', '');
+  await Promise.allSettled(dialog.getAnimations().map(animation => animation.finished));
+  dialog.close();
+  dialog.removeAttribute('data-closing');
+  return dialog.isConnected;
+}
+
+export function animateDialogDismissal(dialog: HTMLDialogElement, signal: AbortSignal) {
+  const dismiss = (event: Event) => {
+    event.preventDefault();
+    void closeDialog(dialog);
+  };
+  dialog.addEventListener('cancel', dismiss, { signal });
+  dialog.addEventListener('submit', dismiss, { signal });
+}

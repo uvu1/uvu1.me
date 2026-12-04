@@ -1,5 +1,6 @@
 import { searchIndexPath } from './site.js';
 
+export const articleIdsPath = '/article-ids.json';
 export const apiPrefix = '/api/';
 export const searchPath = apiPrefix + 'search';
 export const activityPath = apiPrefix + 'now';

@@ -2,7 +2,7 @@
 const palette = [
   { label: 'Background', token: '--page-bg', hex: '#faf9f6', darkHex: '#151b25' },
   { label: 'Text', token: '--ink', hex: '#061933', darkHex: '#edf1fa' },
-  { label: 'Link', token: '--accent', hex: '#144eb9', darkHex: '#9abbff' },
+  { label: 'Link', token: '--link', hex: '#144eb9', darkHex: '#9abbff' },
   { label: 'Accent', token: '--accent-soft', hex: '#95afe0', darkHex: '#d2e0ff' },
 ];
 ---
@@ -17,11 +17,11 @@ const palette = [
     <div>
       <h3 lang="en">Colors</h3>
       <ul lang="en">{palette.map(({ label, token, hex, darkHex }) => (
-        <li><i aria-hidden="true" style={`background: var(${token})`}></i>{label}<code class="light">{hex}</code><code class="dark">{darkHex}</code></li>
+        <li><i aria-hidden="true" style={`background: var(${token})`}></i>{label}<code class="light">{hex}</code><code class="dark-swatch">{darkHex}</code></li>
       ))}</ul>
     </div>
   </div>
-  <p class="stack" lang="en"><strong>Technologies</strong> Astro / three.js / Cloudflare Workers / Bun</p>
+  <p class="stack" lang="en"><strong>Technologies</strong> Astro / Tailwind CSS / Basecoat / three.js / Cloudflare Workers / Bun</p>
 </section>
 <style>
   section { margin-inline: var(--content-inset); border-top: 1px solid var(--rule); padding: 26px 0 36px; }
@@ -31,9 +31,9 @@ const palette = [
   figure { margin: 10px 0 0; }
   figure p { margin: 0; font-size: 20px; }
   .specimen-name { font: 700 clamp(22px, 2.5vw, 30px)/1.2 "Space Grotesk", sans-serif; }
-  figcaption, code { font-size: 12px; color: var(--muted); }
-  .dark, :global(:root[data-theme="dark"]) .light { display: none; }
-  :global(:root[data-theme="dark"]) .dark { display: inline; }
+  figcaption, code { font-size: 12px; color: var(--subtle-text); }
+  .dark-swatch, :global(:root[data-theme="dark"]) .light { display: none; }
+  :global(:root[data-theme="dark"]) .dark-swatch { display: inline; }
   ul { display: flex; flex-wrap: wrap; gap: 12px 18px; list-style: none; margin: 14px 0 0; padding: 0; }
   li { display: grid; gap: 3px; font-size: 13px; }
   li i { width: 100%; height: 16px; border-radius: 3px; border: 1px solid rgb(6 25 51 / 16%); }
