@@ -153,12 +153,6 @@ const imageUrl = new URL(image, Astro.site);
     document.dispatchEvent(new Event('site:toggle-theme'));
     syncThemeButton();
   });
-  document.addEventListener('astro:before-swap', event => {
-    const root = event.newDocument.documentElement;
-    root.dataset.theme = document.documentElement.dataset.theme;
-    root.classList.toggle('dark', root.dataset.theme === 'dark');
-  });
-  syncThemeButton();
   let isHome = false;
   function updateHeader() {
     header.classList.toggle('is-scrolled', isHome && window.scrollY >= header.offsetHeight);
@@ -168,7 +162,6 @@ const imageUrl = new URL(image, Astro.site);
     isHome = !!document.querySelector('.hero');
     updateHeader();
   }
-  document.addEventListener('astro:after-swap', syncPage);
   document.addEventListener('astro:page-load', syncPage);
   window.addEventListener('scroll', updateHeader, { passive: true });
   new ResizeObserver(updateHeader).observe(header);
